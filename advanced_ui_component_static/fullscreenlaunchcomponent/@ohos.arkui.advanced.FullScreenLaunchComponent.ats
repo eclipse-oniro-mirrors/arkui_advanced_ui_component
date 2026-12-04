@@ -161,17 +161,23 @@ export struct FullScreenLaunchComponent {
     }
   }
 
-  async popUp() {
+  async popUp(): Promise<void> {
     this.isShow = false;
-    this.context.openAtomicService(this.appId, this.options)
-      .then((ability) => {
-        hilog.info(0x3900, LOG_TAG, '%{public}s open service success!', ability.want);
-      })
-      .catch((err) => {
-        const e = err as BusinessError;
-        hilog.error(0x3900, LOG_TAG, '%{public}s open service error!', e.message);
-        this.pullUpError(e.code, 'open_atomic_service_fail', e.message);
-      });
+    try {
+      this.context.openAtomicService(this.appId, this.options)
+        .then((ability) => {
+          hilog.info(0x3900, LOG_TAG, '%{public}s open service success!', ability.want);
+        })
+        .catch((err) => {
+          const e = err as BusinessError;
+          hilog.error(0x3900, LOG_TAG, '%{public}s open service error!', e.message);
+          this.pullUpError(e.code, 'open_atomic_service_fail', e.message);
+        });
+    } catch (err) {
+      const e = err as BusinessError;
+      hilog.error(0x3900, LOG_TAG, '%{public}s open service sync error!', e.message);
+      this.pullUpError(e.code, 'open_atomic_service_sync_fail', e.message);
+    }
   }
 
   pullUpError(code: number, name: string, message: string): void {
