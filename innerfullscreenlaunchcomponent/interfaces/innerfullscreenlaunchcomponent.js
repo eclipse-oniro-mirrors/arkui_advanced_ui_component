@@ -247,14 +247,20 @@ export class InnerFullScreenLaunchComponent extends ViewPU {
     }
     async popUp() {
         this.isShow = false;
-        this.context.openAtomicService(this.appId, this.options)
-            .then((m) => {
-            hilog.info(0x3900, LOG_TAG, '%{public}s open service success!', m.want);
-        })
-            .catch((l) => {
-            hilog.error(0x3900, LOG_TAG, '%{public}s open service error!', l.message);
-            this.pullUpError(l.code, 'open_atomic_service_fail', l.message);
-        });
+        try {
+            this.context.openAtomicService(this.appId, this.options)
+                .then((ability) => {
+                    hilog.info(0x3900, LOG_TAG, '%{public}s open service success!', ability.want);
+                })
+                .catch((e) => {
+                    hilog.error(0x3900, LOG_TAG, '%{public}s open service error!', e.message);
+                    this.pullUpError(l.code, 'open_atomic_service_fail', e.message);
+                });
+        }
+        catch (e) {
+            hilog.error(0x3900, LOG_TAG, '%{public}s open service sync error!', e.message);
+            this.pullUpError(e.code, 'open_atomic_service_sync_fail', e.message);
+        }
     }
     handleOnReceiveEvent(data) {
         if (!data) {
