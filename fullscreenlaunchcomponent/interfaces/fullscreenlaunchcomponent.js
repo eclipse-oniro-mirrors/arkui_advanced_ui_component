@@ -218,14 +218,14 @@ export class FullScreenLaunchComponent extends ViewPU {
     }
     async popUp() {
         this.isShow = false;
-        try {
-            const ability = await this.context.openAtomicService(this.appId, this.options);
+        this.context.openAtomicService(this.appId, this.options)
+            .then((ability) => {
             hilog.info(0x3900, LOG_TAG, '%{public}s open service success!', ability.want);
-        }
-        catch (e) {
+        })
+            .catch((e) => {
             hilog.error(0x3900, LOG_TAG, '%{public}s open service error!', e.message);
             this.pullUpError(e.code, 'open_atomic_service_fail', e.message);
-        }
+        });
     }
     pullUpError(code, name, message) {
         if(!this.onError) {
