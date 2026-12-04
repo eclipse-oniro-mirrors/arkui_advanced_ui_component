@@ -200,13 +200,14 @@ export struct InnerFullScreenLaunchComponent {
 
   async popUp(): Promise<void> {
     this.isShow = false;
-    try {
-      const ability = await this.context.openAtomicService(this.appId, this.options);
-      hilog.info(0x3900, LOG_TAG, '%{public}s open service success!', ability.want);
-    } catch (e) {
-      hilog.error(0x3900, LOG_TAG, '%{public}s open service error!', e.message);
-      this.pullUpError(e.code, 'open_atomic_service_fail', e.message);
-    }
+    this.context.openAtomicService(this.appId, this.options)
+      .then((ability) => {
+        hilog.info(0x3900, LOG_TAG, '%{public}s open service success!', ability.want);
+      })
+      .catch((e) => {
+        hilog.error(0x3900, LOG_TAG, '%{public}s open service error!', e.message);
+        this.pullUpError(e.code, 'open_atomic_service_fail', e.message);
+      })
   }
 
   private handleOnReceiveEvent(data: object): void {
