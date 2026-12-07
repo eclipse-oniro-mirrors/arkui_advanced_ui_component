@@ -192,25 +192,31 @@ export class HalfScreenLaunchComponent extends ViewPU {
                 hilog.info(0x3900, LOG_TAG, 'EmbeddedOpen is Allowed!');
                 return;
             }
-            await this.popUp();
+            this.popUp();
         }
         catch (err) {
             hilog.error(0x3900, LOG_TAG, 'checkAbility failed, code is %{public}d, message is %{public}s', err.code, err.message);
-            await this.popUp();
+            this.popUp();
         }
         finally {
             this.checkAbilityBusy = false;
         }
     }
-    async popUp() {
+    popUp() {
         this.isShow = false;
         try {
-            const ability = await this.context.openAtomicService(this.appId, this.options);
-            hilog.info(0x3900, LOG_TAG, '%{public}s open service success!', ability.want);
+            this.context.openAtomicService(this.appId, this.options)
+                .then((ability) => {
+                    hilog.info(0x3900, LOG_TAG, '%{public}s open service success!', ability.want);
+                })
+                .catch((e) => {
+                    hilog.error(0x3900, LOG_TAG, '%{public}s open service error!', e.message);
+                    this.pullUpError(e.code, 'open_atomic_service_fail', e.message);
+                });
         }
         catch (e) {
-            hilog.error(0x3900, LOG_TAG, '%{public}s open service error!', e.message);
-            this.pullUpError(e.code, 'open_atomic_service_fail', e.message);
+            hilog.error(0x3900, LOG_TAG, '%{public}s open service sync error!', e.message);
+            this.pullUpError(e.code, 'open_atomic_service_sync_fail', e.message);
         }
     }
     handleOnReceiveEvent(data) {
