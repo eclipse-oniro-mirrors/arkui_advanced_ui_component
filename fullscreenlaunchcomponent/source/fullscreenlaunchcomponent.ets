@@ -166,12 +166,12 @@ export struct FullScreenLaunchComponent {
         hilog.info(0x3900, LOG_TAG, 'EmbeddedOpen is Allowed!');
         return;
       }
-      await this.popUp();
+      this.popUp();
       hilog.info(0x3900, LOG_TAG, 'popUp is Allowed!');
     } catch (err) {
       const e = err as BusinessError;
       hilog.error(0x3900, LOG_TAG, 'checkAbility failed, code is %{public}d, message is %{public}s', e.code, e.message);
-      await this.popUp();
+      this.popUp();
     } finally {
       this.checkAbilityBusy = false;
     }
