@@ -177,7 +177,7 @@ export struct FullScreenLaunchComponent {
     }
   }
  
-  async popUp(): Promise<void> {
+  popUp(): void {
     this.isShow = false;
     try {
       this.context.openAtomicService(this.appId, this.options)
