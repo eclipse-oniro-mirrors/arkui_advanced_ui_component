@@ -235,17 +235,17 @@ export class InnerFullScreenLaunchComponent extends ViewPU {
                 hilog.info(0x3900, LOG_TAG, 'EmbeddedOpen is Allowed!');
                 return;
             }
-            await this.popUp();
+            this.popUp();
         }
         catch (err) {
             hilog.error(0x3900, LOG_TAG, 'checkAbility failed, code is %{public}d, message is %{public}s', err.code, err.message);
-            await this.popUp();
+            this.popUp();
         }
         finally {
             this.checkAbilityBusy = false;
         }
     }
-    async popUp() {
+    popUp() {
         this.isShow = false;
         try {
             this.context.openAtomicService(this.appId, this.options)
