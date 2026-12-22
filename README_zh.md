@@ -69,9 +69,9 @@ arkui_advanced_ui_component
 | AtomicServiceSearch | 搜索框 |
 | AtomicServiceWeb | 元服务 Web 容器 |
 | CustomAppBar | 元服务菜单栏 |
-| FullScreenLaunchComponent | 全屏拉起 |
+| FullScreenLaunchComponent | 全屏拉起（三方应用可用） |
 | HalfScreenLaunchComponent | 半屏拉起 |
-| InnerFullScreenLaunchComponent | 内全屏拉起 |
+| InnerFullScreenLaunchComponent | 应用内全屏拉起（系统接口，仅一方系统应用可用） |
 | InterstitialDialogAction | 插屏对话框 |
 | advanced_ui_component_static | 静态库集成 |
 
