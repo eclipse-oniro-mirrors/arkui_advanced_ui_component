@@ -2,7 +2,7 @@
 
 ## 项目概述
 
-AtomicServiceNavigation 是 HarmonyOS 元服务的导航组件，提供统一的导航框架和交互能力。
+AtomicServiceNavigation 是 HarmonyOS 原子化服务的导航组件，提供统一的导航框架和交互能力。
 
 ## 目录结构
 
@@ -18,7 +18,7 @@ atomicservicenavigation/
 
 ## 核心功能
 
-- **统一导航框架**：提供元服务统一的导航能力
+- **统一导航框架**：提供原子化服务统一的导航能力
 - **标题栏定制**：支持多种样式的标题栏配置（背景渐变、透明度等）
 - **侧边栏支持**：LG 断点使用 SideBarContainerType.Embed 嵌入布局；SM/MD 为 Overlay 悬浮于内容区之上并带点击遮罩
 - **响应式布局**：支持 SM/MD/LG 断点适配
