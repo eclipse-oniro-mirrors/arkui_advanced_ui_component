@@ -2,7 +2,7 @@
 
 ## 项目概述
 
-本模块提供 HarmonyOS 元服务高阶组件的静态版本，用于支持静态集成场景的元服务开发。
+本模块提供 HarmonyOS 原子化服务高阶组件的静态版本，用于支持静态集成场景的原子化服务开发。
 
 ## 目录结构
 
@@ -17,7 +17,7 @@ advanced_ui_component_static/
 
 ## 核心功能
 
-- **FullScreenLaunchComponent**：FullScreenLaunch全屏嵌入式组件的静态版本（ArkTS 1.2标准），支持在静态集成场景下拉起元服务
+- **FullScreenLaunchComponent**：FullScreenLaunch全屏嵌入式组件的静态版本（ArkTS 1.2标准），支持在静态集成场景下拉起原子化服务
 - 与动态版本保持 API 兼容，提供一致的开发者体验（注：静态版与动态版存在同步时滞，以动态版为准）
 
 ## 构建与集成
