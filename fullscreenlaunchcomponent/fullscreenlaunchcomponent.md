@@ -9,19 +9,24 @@ FullScreenLaunchComponent 是 HarmonyOS 元服务的全屏启动组件，支持�
 ```
 fullscreenlaunchcomponent/
 ├── source/
-│   └── fullscreenlaunchcomponent.ets    # 全屏嵌入式组件实现
+│   ├── fullscreenlaunchcomponent.ets             # 全屏嵌入式组件实现
+│   └── fullscreenlaunchcomponent_preview.ets    # 预览器空实现（不支持预览，仅打日志）
 ├── interfaces/
-│   └── fullscreenlaunchcomponent.js     # 全屏嵌入式组件经过编译后的js侧的代码实现
-└── BUILD.gn
+│   ├── BUILD.gn
+│   ├── fullscreenlaunchcomponent.js              # 全屏嵌入式组件经过编译后的js侧的代码实现
+│   ├── fullscreenlaunchcomponent.cpp             # NAPI 注册实现
+│   ├── fullscreenlaunchcomponent.versionscript
+│   └── fullscreenlaunchcomponent_preview.cpp/.js
 ```
 
 ## 核心功能
 
-- **全屏启动**：以全屏模式拉起元服务
+- **全屏启动**：支持内嵌（bindContentCover 全屏模态）与独立窗口拉起两种展示形态
 - **生命周期管理**：提供 onTerminated 回调处理元服务终止事件
-- **事件通信**：支持 onReceive 接收元服务回传事件
-- **错误处理**：提供 onError 回调处理启动失败
-- **状态栏控制**：支持设置状态栏颜色
+- **事件通信**：支持 onReceive 接收元服务回传事件（带白名单过滤）
+- **错误处理**：提供 onError 回调统一处理启动失败的多种错误源
+- **状态栏内容色控制**：接收 setStatusBarColor 事件后设置状态栏文字颜色，并在内嵌退出时恢复
+- **防抖保护**：busy 忙守卫跳过重复点击
 
 ## 组件参数
 
@@ -31,13 +36,17 @@ fullscreenlaunchcomponent/
 
 ## 回调事件
 
-- `onError`：启动错误回调
-- `onTerminated`：元服务终止回调
-- `onReceive`：接收事件回调
+- `onError?: ErrorCallback`：启动错误回调，汇入四条错误源——① query 鉴权不通过（code 16000012、name `atomic_service_open_fail`）；② openAtomicService Promise reject（name `open_atomic_service_fail`）；③ openAtomicService 同步抛出（name `open_atomic_service_sync_fail`）；④ 内嵌 UIExtensionComponent.onError 透传
+- `onTerminated?: Callback<TerminationInfo>`：元服务终止回调（转发自 UIExtensionComponent）
+- `onReceive?: Callback<Record<string, Object>>`：接收事件回调，白名单过滤：仅转发键名含 `ohos.atomicService.window` 的项，剔除状态栏颜色内部键（`...function` 值为 setStatusBarColor、`...param.color.numeric`），全被剔除时不回调
 
 ## 关键技术点
 
-- 使用 `startAtomicService` API 启动元服务
-- 公共事件订阅处理分布式账号登出
+- 点击后经 `abilityManager.queryAtomicServiceStartupRule()` 鉴权：允许内嵌时置 isShow=true，走 `bindContentCover` 全屏模态内嵌 `UIExtensionComponent` 展示；不允许内嵌或 query 抛错时降级 `context.openAtomicService(appId, options)` 独立窗口拉起（query 抛错走乐观降级弹窗拉起，而非报错阻断）
+- 状态栏内容色（文字颜色）控制：收到 setStatusBarColor 事件后调 WindowManager.setStatusBarColor(mainWindowId, color)（参数校验 0~0xffffffff），bindContentCover onWillDisappear 时 clearStatusBarColor 恢复；napi 实现在 interfaces/*.cpp，ArkTS 源码中 WindowManager 为桩实现
+- 重复点击防抖：checkAbilityBusy 布尔忙守卫，busy 期间重复点击直接跳过，finally 复位
+- `ohos.param.key.requestComponentTerminate` 事件触发主动关闭内嵌（仅全屏组件有此处理）
+- resetOptions() 强制注入启动参数：showMode=1、IsNotifyOccupiedAreaChange、IsModal、isFollowHostWindowMode（API≥20 判定并决定 WindowModeFollowStrategy 二选一）、launchType='FULL_SCREEN_LAUNCH'、isSystemApp、hostType、hostAppId
+- 公共事件订阅处理分布式账号登出：登出时自动关闭内嵌窗（isShow=false，aboutToDisappear 反订阅）
 - API 版本检测和能力适配
 - 系统应用标识检测
