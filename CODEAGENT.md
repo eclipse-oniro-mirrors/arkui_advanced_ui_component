@@ -2,7 +2,7 @@
 
 ## 项目概述
 
-本项目是 HarmonyOS 元服务（Atomic Service）的高阶组件库，提供一套在元服务场景下开发所需的 UI 组件和交互能力。
+本项目是 HarmonyOS 原子化服务（Atomic Service）的高阶组件库，提供一套在原子化服务场景下开发所需的 UI 组件和交互能力。
 
 ## 组件列表
 
@@ -12,10 +12,10 @@
 | atomicservicenavigation | AtomicServiceNavigation导航组件，提供统一导航框架和标题栏定制，详细介绍参考@atomicservicenavigation/atomicservicenavigation.md |
 | atomicservicesearch | AtomicServiceSearch搜索组件，提供统一搜索交互体验，详细介绍参考@atomicservicesearch/atomicservicesearch.md |
 | atomicservicetabs | AtomicServiceTabs标签页组件，提供标签切换功能，详细介绍参考@atomicservicetabs/atomicservicetabs.md |
-| atomicserviceweb | 适用于元服务的Web组件，提供Web内容加载和交互，详细介绍参考@atomicserviceweb/atomicserviceweb.md |
-| fullscreenlaunchcomponent | 全屏拉起组件（三方应用可用），通过 appId/options 声明式拉起元服务并全屏嵌入式展示，详细介绍参考@fullscreenlaunchcomponent/fullscreenlaunchcomponent.md |
-| halfscreenlaunchcomponent | 半屏嵌入式组件，支持在元服务中半屏嵌入式拉起元服务，详细介绍参考@halfscreenlaunchcomponent/halfscreenlaunchcomponent.md |
-| innerfullscreenlaunchcomponent | 应用内全屏拉起组件（系统接口，仅一方系统应用可用），通过 LaunchController 命令式拉起元服务，详细介绍参考@innerfullscreenlaunchcomponent/innerfullscreenlaunchcomponent.md |
+| atomicserviceweb | 适用于原子化服务的Web组件，提供Web内容加载和交互，详细介绍参考@atomicserviceweb/atomicserviceweb.md |
+| fullscreenlaunchcomponent | 全屏启动组件（非系统接口，第三方应用和原子化服务可用），通过 appId/options 属性配置启动参数并全屏嵌入式展示，详细介绍参考@fullscreenlaunchcomponent/fullscreenlaunchcomponent.md |
+| halfscreenlaunchcomponent | 半屏嵌入式组件，支持在原子化服务中半屏嵌入式拉起原子化服务，详细介绍参考@halfscreenlaunchcomponent/halfscreenlaunchcomponent.md |
+| innerfullscreenlaunchcomponent | 应用内全屏启动组件（系统接口，仅系统应用可用），调用 LaunchController.launchAtomicService 启动原子化服务，详细介绍参考@innerfullscreenlaunchcomponent/innerfullscreenlaunchcomponent.md |
 | interstitialdialogaction | 弹框组件，提供临时任务型弹窗，详细介绍参考@interstitialdialogaction/interstitialdialogaction.md |
 | navpushpathhelper | 页面路由管理工具，对ArkUI的NavPathStack进行封装，提供页面路由管理功能，详细介绍参考@navpushpathhelper/navpushpathhelper.md |
 | advanced_ui_component_static | 静态版本组件库，对标ArkTS 1.2标准的组件，详细介绍参考@advanced_ui_component_static/advanced_ui_component_static.md |
@@ -43,12 +43,12 @@ arkui_advanced_ui_component/
 
 ## 嵌入式场景
 
-本组件库主要支持以下元服务嵌入式场景：
+本组件库主要支持以下原子化服务嵌入式场景：
 
-1. **半屏嵌入式**：元服务以半屏弹窗形式展示（HalfScreenLaunchComponent）
-2. **全屏嵌入式**：元服务以全屏形式嵌入到宿主应用（FullScreenLaunchComponent，三方应用可用）
-3. **应用内全屏拉起**：一方系统应用内全屏拉起元服务（InnerFullScreenLaunchComponent，系统接口）
-4. **常规窗口模式**：元服务以独立窗口形式运行
+1. **半屏嵌入式**：原子化服务以半屏弹窗形式展示（HalfScreenLaunchComponent）
+2. **全屏嵌入式**：原子化服务以全屏形式嵌入到宿主应用（FullScreenLaunchComponent，三方应用可用）
+3. **应用内全屏启动**：系统应用内全屏启动原子化服务（InnerFullScreenLaunchComponent，系统接口）
+4. **常规窗口模式**：原子化服务以独立窗口形式运行
 
 ## 技术栈
 
