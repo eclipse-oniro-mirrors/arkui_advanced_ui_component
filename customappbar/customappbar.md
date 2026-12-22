@@ -22,11 +22,12 @@ customappbar/
     └── include/                 										# AtomicServiceMenuBar头文件
 ```
 
+注：PC端变体（custom_app_bar_forpc）走windowDecor机制（`setWindowDecorVisible`/`setWindowTitleButtonVisible`）与maximize/recover图标切换，实现机制与手机端变体差异较大。
+
 ## 核心功能
 
 - **多模式支持**：支持常规（跳出式）模式/全屏嵌入式和半屏嵌入式两种展示模式
 - **按钮组件**：提供菜单按钮、关闭按钮
-- **隐私标识**：支持隐私安全标签展示及动画效果
 - **主题适配**：支持深色/浅色模式自动切换
 - **响应式布局**：支持 SM/MD/LG/XL 多种屏幕断点
 - **与云服务功能联动**：通过底层交互接口，可以在不同场景按需拉起云服务的弹框组件
@@ -43,8 +44,16 @@ customappbar/
 	- onMenuButtonClick：点击menubar的菜单按钮，拉起控制面板
     - onEyelashTitleClick：点击半屏嵌入式在半屏状态下的睫毛图，拉起显示元服务介绍信息的面板
     - startRevisitServicePanel：在元服务首次退出时，拉起复访引导面板
+- 关闭与回调
+	- onCloseButtonClick：menubar关闭按钮点击处理
+	- onDidBuild：构建完成回调
+	- onThirdClickCallback：第三方主动退出回传closeCode
 - 调用ArkUI的底层能力
 	- onBackPressConsumed：通知底层手势退出拦截事件已经被消费
+
+注：ets侧`NativeEventManager`上述方法为占位空实现，真实逻辑在编译后的`interfaces/custom_app_bar.js`中。
+
+**复访引导闭环**：aboutToAppear中动态加载`atomicbasicengine`模块并调用`checkShowRevisit`判断是否需要拉起复访弹框；需要时经`pullUpRevisit`触发`startRevisitServicePanel`拉起复访引导面板，同时调用`onBackPressConsumed`拦截侧滑；面板退出结果经`arkui_app_bar_receive`事件回传（RevisitPanelExitCode：1=直接关闭，2=关闭并记不再复访）。
 
 ### 2、统一管理@State变量
 
@@ -60,19 +69,18 @@ customappbar/
 **类名：** `CustomAppBar`
 
 **已实现能力：**
-- 在构造函数中，动态加载`atomicbasicengine`模块
-- subscribePrivacyState：监听隐私协议状态
+- 组件创建时（aboutToAppear）动态加载`atomicbasicengine`模块
 - initBreakPointListener：初始化不同设备屏幕尺寸断点的监听器
-- onBreakPointChange：初始化设备屏幕尺寸变化的事件监听
+- onBreakPointChange：@Watch回调，断点变化后触发，更新menuMarginEnd与半屏宽高比；初始化监听由initBreakPointListener负责
 - setCustomCallback：用于接收ArkUI发起的各类事件通知
 - 动效管理
 	- expendContainerAnimation：从半屏嵌入式转换到全屏嵌入式的动效
     - closeContainerAnimation：元服务关闭的动效，适用于跳出式拉起与全屏嵌入式拉起
     - closeHalfContainerAnimation：半屏嵌入式元服务关闭的动效
-    - startPrivacyAnimation：隐私协议开始的动效
-    - initPrivacyAnimator：隐私协议结束的动效
+    - halfScreenShowAnimation：半屏嵌入式拉起的入场动效
+    - fullScreenShowAnimation：全屏嵌入式拉起的入场动效
+    - halfScreenLaunchAnimation：半屏嵌入式拉起动效
 - 组件样式管理（在ArkTS侧代码中由@Builder修饰）
-	- privacySecurityLabel：隐私协议标签的样式
     - fullScreenMenubar：跳出式拉起与全屏嵌入式状态下的menubar样式
     - eyelashTitle：半屏嵌入式元服务的睫毛图样式
     - halfScreenMenuBar：半屏嵌入式状态下的menubar样式
@@ -85,41 +93,51 @@ customappbar/
 
 不支持其他组件通用生命周期函数
 
+注：编译后的js中存在框架生成的`aboutToBeDeleted`；半屏/全屏入场动效的入口是`Stack.onAppear`（节点级回调，非组件生命周期）
+
 ## 关键技术点
 
 1. **接收来自底层的通信**：通过 `setCustomCallback` 接收来自 ArkUI 的事件（颜色配置、安全区域、屏幕模式等）
 2. **底层交互事件管理**：使用 `NativeEventManager` 类来调用 Native 层（ArkUI）的功能
 3. **动画系统**：使用 ArkUI 的 `animateTo` 和 `Animator` 实现平滑的动效
-4. **隐私协议监听**：通过公共事件订阅 `usual.event.PRIVACY_STATE_CHANGED` 监听隐私状态变化
+4. **复访引导判断**：通过 `import('@hms:atomicservicedistribution.atomicbasicengine')` 动态加载模块后调用 `checkShowRevisit` 判断是否拉起复访弹框（aboutToAppear中执行）
+
+## 打点与节流
+
+- **启动方式打点**：aboutToAppear中通过`HiAnalyticsUtil`上报启动方式打点（hiAppEvent，domain为`api_diagnostic`，事件为`api_called_stat`，按launchType映射startMode/embedMode）
+- **点击节流**：`ThrottleUtil.throttle`（默认1000ms）用于菜单按钮/睫毛图点击的节流
 
 ## 与外界交互事件定义
 
 - `arkui_app_bar_color_configuration` - 颜色配置更新，由ArkUI通知menubar在当前场景下的颜色配置
 - `arkui_app_bar_menu_safe_area` - menubar避让区域，由ArkUI通知menubar需要设置距离屏幕顶部的距离
 - `arkui_app_bar_content_safe_area` - 内容避让区域，由ArkUI通知menubar内容布局需要设置的样式
-- `arkui_app_bar_bar_info` - 应用信息，由ArkUI通知当前元服务的labelName以及bundleName
+- `arkui_app_bar_info` - 应用信息，由ArkUI通知当前元服务的labelName以及bundleName
 - `arkui_app_bar_screen` - 元服务状态信息，由ArkUI通知当前是否为半屏嵌入式模式
 - `arkui_app_bg_color` - 元服务背景色，由ArkUI通知
-- `arkui_app_bar_service_panel` - 多语言场景下获取无障碍交互朗读文本，仅在组件创建时获取一次
-- `arkui_app_bar_close` - 多语言场景下获取无障碍交互朗读文本，仅在组件创建时获取一次
-- `arkui_app_bar_provide_service` - 根据资源名称获取底层图标样式，仅在组件创建时获取一次
+- `arkui_app_bar_service_panel` - 多语言场景下获取无障碍交互朗读文本，词条在颜色/应用信息（bar_info事件）、组件出现（onAppear）等时机通过`updateStringByResource`重复刷新
+- `arkui_app_bar_close` - 多语言场景下获取无障碍交互朗读文本，词条在颜色/应用信息（bar_info事件）、组件出现（onAppear）等时机通过`updateStringByResource`重复刷新
+- `arkui_app_bar_provide_service` - 多语言词条（`getStringByNameSync`读取），睫毛图标题文案（格式化labelName参数）
 - `arkui_custom_app_bar_menu_click` - menubar的`菜单`按钮点击事件名
 - `arkui_custom_app_bar_close_click` - menubar的“关闭”按钮点击事件名
 - `arkui_custom_app_bar_did_build` - 当前该能力暂无使用场景
 - `arkui_custom_app_bar_create_service_panel` - 通知ArkUI拉起控制面板，支持通过传入参数拉起特定的面板
-- `arkui_app_bar_maximize` - 根据资源名称获取底层图标样式，仅在组件创建时获取一次
-- `arkui_app_bar_privacy_authorize` - 多语言场景下获取文本内容，仅在组件创建时获取一次，用于隐私协议动画
+- `arkui_custom_app_bar_third_close` - 第三方退出code回传ArkUI
+- `arkui_ability_close_event` - 第三方调用terminate触发关闭，closeCode入队thirdCloseCodeQueue并走关闭动效
+- `arkui_app_bar_maximize` - 多语言词条（`getStringByNameSync`读取），半屏“放大”按钮的无障碍朗读文本
 - `arkui_app_bar_on_back_pressed` - 侧滑事件
 - `arkui_app_bar_on_back_pressed_consumed` - 侧滑消费事件，调用一次等价于在ArkTS代码中为组件的`onBackPressed`接口返回值设置`true`
-- `arkui_menu_bar_visible` - 设置menubar是否可见的事件通知，仅用于嵌入式拉起元服务的场景
+- `arkui_menu_bar_visible` - 设置menubar是否可见的事件通知（当前代码在`!isEmbedComp`非嵌入式态才处理该事件）
 - `arkui_extension_host_params` - 元服务创建时，获取从嵌入式组件传入的启动参数
-- `arkui_app_bar_receive` - 嵌入式组件的`onReceive`事件通知
+- `arkui_app_bar_receive` - 嵌入式组件的`onReceive`事件通知；复访引导面板的退出回传也经此事件到达（RevisitPanelExitCode：1=直接关闭，2=关闭并记不再复访）
 
 ## 与嵌入式组件通信定制化的事件名
 
 - `com.atomicservice.params.key.launchType` - 元服务的启动类型：`EMBED_HALF`表示半屏嵌入式拉起，`EMBED_INNER_FULL`表示InnerFullScreenLaunchComponent组件全屏嵌入式拉起，`FULL_SCREEN_LAUNCH`表示FullScreenLaunchComponent组件全屏嵌入式拉起
 - `com.atomicservice.params.key.isSystemApp` - 宿主方元服务是否为一方系统应用/元服务的标志
-- `com.atomicservice.visible` - 当前元服务是否要隐藏menubar（仅用于非嵌入式拉起元服务的场景）
+- `com.atomicservice.params.key.hostType` - 宿主类型，用于启动方式打点
+- `com.atomicservice.params.key.hostAppId` - 宿主应用ID，用于启动方式打点
+- `com.atomicservice.visible` - 由嵌入式组件`resetOptions`经`arkui_extension_host_params`传入；仅宿主为一方系统应用（`isSystemApp===true`）且值为boolean时生效
 
 ## 适用场景
 
@@ -144,7 +162,7 @@ customappbar/
 - `场景描述`：从嵌入式组件中发送新的消息/事件到menubar
 - `扩展方法`：
 	- 1、在对应的嵌入式组件中，为`resetOptions`接口加上对应的键值对，键的格式必须为`com.atomicservice.params.key.xxxx`
-    - 2、在menubar的`getWantParamEvent`接口中，通过解析数组获取到值
+    - 2、在menubar的`getWantParamEvent`接口中，通过解析JSON对象（`JSON.parse`）按键获取到值
 - `流程原理介绍`：
 	- 1、嵌入式组件的`options`信息会在ArkUI侧被筛选，仅`com.atomicservice.params.key.`为前缀的键值对才会被发送给menubar
 	- 2、ArkUI会将筛选后的键值对通过`arkui_extension_host_params`事件通知给menubar
