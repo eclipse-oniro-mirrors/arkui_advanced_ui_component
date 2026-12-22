@@ -2,7 +2,7 @@
 
 ## 项目概述
 
-InterstitialDialogAction 是 HarmonyOS 元服务的插页式对话框组件，提供临时性、任务型的弹窗交互体验。
+InterstitialDialogAction 是 HarmonyOS 原子化服务的插页式对话框组件，提供临时性、任务型的弹窗交互体验。
 
 ## 目录结构
 
