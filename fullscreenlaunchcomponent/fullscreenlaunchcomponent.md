@@ -2,7 +2,7 @@
 
 ## 项目概述
 
-FullScreenLaunchComponent 是 HarmonyOS 元服务的全屏启动组件，支持以全屏模式拉起和展示元服务。
+FullScreenLaunchComponent 是 HarmonyOS 元服务的全屏拉起组件，面向三方应用/元服务提供全屏拉起能力：通过 `appId`、`options` 声明式拉起，默认以 `bindContentCover` 全屏模态内嵌展示，不允许内嵌时降级为独立窗口拉起。与系统接口 InnerFullScreenLaunchComponent（仅一方系统应用可用、由 `LaunchController` 命令式拉起）的区别见其组件文档。
 
 ## 目录结构
 
