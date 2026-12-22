@@ -29,11 +29,11 @@ arkui_advanced_ui_component
 │   ├── source                          # 组件实现（.ets）
 │   ├── interfaces                      # 接口（.js/.cpp/BUILD.gn）
 │   └── atomicservicesearch.md          # 组件使用说明
-├── atomicserviceweb                    # 元服务Web容器组件
+├── atomicserviceweb                    # 原子化服务Web容器组件
 │   ├── source                          # 组件实现（.ets）
 │   ├── interfaces                      # 接口（.js/.cpp/BUILD.gn）
 │   └── atomicserviceweb.md             # 组件使用说明
-├── customappbar                        # 元服务菜单栏组件
+├── customappbar                        # 原子化服务菜单栏组件
 │   ├── source                          # 组件实现（.ets）
 │   ├── interfaces                      # 接口（.js/.cpp/BUILD.gn）
 │   ├── atomicservicemenubar            # 菜单栏子组件
@@ -67,11 +67,11 @@ arkui_advanced_ui_component
 | AtomicServiceTabs | 标签页 |
 | AtomicServiceNavigation | 导航框架 |
 | AtomicServiceSearch | 搜索框 |
-| AtomicServiceWeb | 元服务 Web 容器 |
-| CustomAppBar | 元服务菜单栏 |
-| FullScreenLaunchComponent | 全屏拉起（三方应用可用） |
+| AtomicServiceWeb | 原子化服务 Web 容器 |
+| CustomAppBar | 原子化服务菜单栏 |
+| FullScreenLaunchComponent | 全屏启动（第三方应用和原子化服务可用） |
 | HalfScreenLaunchComponent | 半屏拉起 |
-| InnerFullScreenLaunchComponent | 应用内全屏拉起（系统接口，仅一方系统应用可用） |
+| InnerFullScreenLaunchComponent | 应用内全屏启动（系统接口，仅系统应用可用） |
 | InterstitialDialogAction | 插屏对话框 |
 | advanced_ui_component_static | 静态库集成 |
 
