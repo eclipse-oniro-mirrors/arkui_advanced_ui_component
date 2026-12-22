@@ -2,7 +2,7 @@
 
 ## 项目概述
 
-AtomicServiceWeb 是 HarmonyOS 元服务的 Web 组件，提供 Web 内容加载和交互能力。
+AtomicServiceWeb 是 HarmonyOS 原子化服务的 Web 组件，提供 Web 内容加载和交互能力。
 
 ## 目录结构
 
