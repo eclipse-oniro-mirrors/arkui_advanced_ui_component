@@ -2,7 +2,7 @@
 
 ## 项目概述
 
-CustomAppBar 是 HarmonyOS 原子化服务（Atomic Service）的自定义应用栏组件，支持在嵌入式场景下提供标准化的标题栏功能。
+CustomAppBar 是 HarmonyOS 元服务（Atomic Service）的自定义应用栏组件，支持在嵌入式场景下提供标准化的标题栏功能。
 
 ## 目录结构
 
@@ -42,8 +42,8 @@ customappbar/
 **已实现能力：** 
 - 拉起云服务侧面板
 	- onMenuButtonClick：点击menubar的菜单按钮，拉起控制面板
-    - onEyelashTitleClick：点击半屏嵌入式在半屏状态下的睫毛图，拉起显示原子化服务介绍信息的面板
-    - startRevisitServicePanel：在原子化服务首次退出时，拉起复访引导面板
+    - onEyelashTitleClick：点击半屏嵌入式在半屏状态下的睫毛图，拉起显示元服务介绍信息的面板
+    - startRevisitServicePanel：在元服务首次退出时，拉起复访引导面板
 - 关闭与回调
 	- onCloseButtonClick：menubar关闭按钮点击处理
 	- onDidBuild：构建完成回调
@@ -75,14 +75,14 @@ customappbar/
 - setCustomCallback：用于接收ArkUI发起的各类事件通知
 - 动效管理
 	- expendContainerAnimation：从半屏嵌入式转换到全屏嵌入式的动效
-    - closeContainerAnimation：原子化服务关闭的动效，适用于跳出式拉起与全屏嵌入式拉起
-    - closeHalfContainerAnimation：半屏嵌入式原子化服务关闭的动效
+    - closeContainerAnimation：元服务关闭的动效，适用于跳出式拉起与全屏嵌入式拉起
+    - closeHalfContainerAnimation：半屏嵌入式元服务关闭的动效
     - halfScreenShowAnimation：半屏嵌入式拉起的入场动效
     - fullScreenShowAnimation：全屏嵌入式拉起的入场动效
     - halfScreenLaunchAnimation：半屏嵌入式拉起动效
 - 组件样式管理（在ArkTS侧代码中由@Builder修饰）
     - fullScreenMenubar：跳出式拉起与全屏嵌入式状态下的menubar样式
-    - eyelashTitle：半屏嵌入式原子化服务的睫毛图样式
+    - eyelashTitle：半屏嵌入式元服务的睫毛图样式
     - halfScreenMenuBar：半屏嵌入式状态下的menubar样式
     - initialRender：即ArkTS侧代码下的`build()`，组件加载的入口
 
@@ -112,9 +112,9 @@ customappbar/
 - `arkui_app_bar_color_configuration` - 颜色配置更新，由ArkUI通知menubar在当前场景下的颜色配置
 - `arkui_app_bar_menu_safe_area` - menubar避让区域，由ArkUI通知menubar需要设置距离屏幕顶部的距离
 - `arkui_app_bar_content_safe_area` - 内容避让区域，由ArkUI通知menubar内容布局需要设置的样式
-- `arkui_app_bar_info` - 应用信息，由ArkUI通知当前原子化服务的labelName以及bundleName
-- `arkui_app_bar_screen` - 原子化服务状态信息，由ArkUI通知当前是否为半屏嵌入式模式
-- `arkui_app_bg_color` - 原子化服务背景色，由ArkUI通知
+- `arkui_app_bar_info` - 应用信息，由ArkUI通知当前元服务的labelName以及bundleName
+- `arkui_app_bar_screen` - 元服务状态信息，由ArkUI通知当前是否为半屏嵌入式模式
+- `arkui_app_bg_color` - 元服务背景色，由ArkUI通知
 - `arkui_app_bar_service_panel` - 多语言场景下获取无障碍交互朗读文本，词条在颜色/应用信息（bar_info事件）、组件出现（onAppear）等时机通过`updateStringByResource`重复刷新
 - `arkui_app_bar_close` - 多语言场景下获取无障碍交互朗读文本，词条在颜色/应用信息（bar_info事件）、组件出现（onAppear）等时机通过`updateStringByResource`重复刷新
 - `arkui_app_bar_provide_service` - 多语言词条（`getStringByNameSync`读取），睫毛图标题文案（格式化labelName参数）
@@ -128,22 +128,22 @@ customappbar/
 - `arkui_app_bar_on_back_pressed` - 侧滑事件
 - `arkui_app_bar_on_back_pressed_consumed` - 侧滑消费事件，调用一次等价于在ArkTS代码中为组件的`onBackPressed`接口返回值设置`true`
 - `arkui_menu_bar_visible` - 设置menubar是否可见的事件通知（当前代码在`!isEmbedComp`非嵌入式态才处理该事件）
-- `arkui_extension_host_params` - 原子化服务创建时，获取从嵌入式组件传入的启动参数
+- `arkui_extension_host_params` - 元服务创建时，获取从嵌入式组件传入的启动参数
 - `arkui_app_bar_receive` - 嵌入式组件的`onReceive`事件通知；复访引导面板的退出回传也经此事件到达（RevisitPanelExitCode：1=直接关闭，2=关闭并记不再复访）
 
 ## 与嵌入式组件通信定制化的事件名
 
-- `com.atomicservice.params.key.launchType` - 原子化服务的启动类型：`EMBED_HALF`表示半屏嵌入式拉起，`EMBED_INNER_FULL`表示InnerFullScreenLaunchComponent组件全屏嵌入式拉起，`FULL_SCREEN_LAUNCH`表示FullScreenLaunchComponent组件全屏嵌入式拉起
-- `com.atomicservice.params.key.isSystemApp` - 宿主方原子化服务是否为系统应用的标志
+- `com.atomicservice.params.key.launchType` - 元服务的启动类型：`EMBED_HALF`表示半屏嵌入式拉起，`EMBED_INNER_FULL`表示InnerFullScreenLaunchComponent组件全屏嵌入式拉起，`FULL_SCREEN_LAUNCH`表示FullScreenLaunchComponent组件全屏嵌入式拉起
+- `com.atomicservice.params.key.isSystemApp` - 宿主方元服务是否为系统应用的标志
 - `com.atomicservice.params.key.hostType` - 宿主类型，用于启动方式打点
 - `com.atomicservice.params.key.hostAppId` - 宿主应用ID，用于启动方式打点
 - `com.atomicservice.visible` - 由嵌入式组件`resetOptions`经`arkui_extension_host_params`传入；仅宿主为系统应用（`isSystemApp===true`）且值为boolean时生效
 
 ## 适用场景
 
-- 原子化服务半屏嵌入式拉起
-- 原子化服务全屏嵌入式拉起（InnerFullScreenLaunchComponent与FullScreenLaunchComponent）
-- 常规原子化服务窗口模式
+- 元服务半屏嵌入式拉起
+- 元服务全屏嵌入式拉起（InnerFullScreenLaunchComponent与FullScreenLaunchComponent）
+- 常规元服务窗口模式
 
 ## 日志打印方法
 
