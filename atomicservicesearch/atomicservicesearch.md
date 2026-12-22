@@ -2,7 +2,7 @@
 
 ## 项目概述
 
-AtomicServiceSearch 是 HarmonyOS 原子化服务的搜索组件，提供统一的搜索交互体验。
+AtomicServiceSearch 是 HarmonyOS 元服务的搜索组件，提供统一的搜索交互体验。
 
 ## 目录结构
 
