@@ -16,18 +16,71 @@ advanced_ui 是基于使用场景设计，为应用提供高效的UI组合，接
 目录结构如下图所示：
 
 ```
-/arkui_advanced_ui_component
-├── atomicservicetabs                   # Components
-│   └── interface                       # APIs
-│   └── source                          # framework sorce work
-├── .....
+arkui_advanced_ui_component
+├── atomicservicetabs                   # 标签页组件
+│   ├── source                          # 组件实现（.ets）
+│   ├── interfaces                      # 接口（.js/.cpp/BUILD.gn）
+│   └── atomicservicetabs.md            # 组件使用说明
+├── atomicservicenavigation             # 导航框架组件
+│   ├── source                          # 组件实现（.ets）
+│   ├── interfaces                      # 接口（.js/.cpp/BUILD.gn）
+│   └── atomicservicenavigation.md      # 组件使用说明
+├── atomicservicesearch                 # 搜索框组件
+│   ├── source                          # 组件实现（.ets）
+│   ├── interfaces                      # 接口（.js/.cpp/BUILD.gn）
+│   └── atomicservicesearch.md          # 组件使用说明
+├── atomicserviceweb                    # 元服务Web容器组件
+│   ├── source                          # 组件实现（.ets）
+│   ├── interfaces                      # 接口（.js/.cpp/BUILD.gn）
+│   └── atomicserviceweb.md             # 组件使用说明
+├── customappbar                        # 元服务菜单栏组件
+│   ├── source                          # 组件实现（.ets）
+│   ├── interfaces                      # 接口（.js/.cpp/BUILD.gn）
+│   ├── atomicservicemenubar            # 菜单栏子组件
+│   └── customappbar.md                 # 组件使用说明
+├── fullscreenlaunchcomponent           # 全屏拉起组件
+│   ├── source                          # 组件实现（.ets）
+│   ├── interfaces                      # 接口（.js/.cpp/BUILD.gn）
+│   └── fullscreenlaunchcomponent.md    # 组件使用说明
+├── halfscreenlaunchcomponent           # 半屏拉起组件
+│   ├── source                          # 组件实现（.ets）
+│   ├── interfaces                      # 接口（.js/.cpp/BUILD.gn）
+│   └── halfscreenlaunchcomponent.md    # 组件使用说明
+├── innerfullscreenlaunchcomponent      # 内全屏拉起组件
+│   ├── source                          # 组件实现（.ets）
+│   ├── interfaces                      # 接口（.js/.cpp/BUILD.gn）
+│   └── innerfullscreenlaunchcomponent.md # 组件使用说明
+├── interstitialdialogaction            # 插屏对话框组件
+│   ├── source                          # 组件实现（.ets）
+│   ├── interfaces                      # 接口（.js/.cpp/BUILD.gn）
+│   └── interstitialdialogaction.md     # 组件使用说明
+├── advanced_ui_component_static        # 高阶组件静态集成
+├── figures                             # 文档图片
+└── patches                             # 补丁文件
 
 ```
+
+## 组件清单
+
+| 组件 | 用途 |
+| ---- | ---- |
+| AtomicServiceTabs | 标签页 |
+| AtomicServiceNavigation | 导航框架 |
+| AtomicServiceSearch | 搜索框 |
+| AtomicServiceWeb | 元服务 Web 容器 |
+| CustomAppBar | 元服务菜单栏 |
+| FullScreenLaunchComponent | 全屏拉起 |
+| HalfScreenLaunchComponent | 半屏拉起 |
+| InnerFullScreenLaunchComponent | 内全屏拉起 |
+| InterstitialDialogAction | 插屏对话框 |
+| advanced_ui_component_static | 静态库集成 |
+
 ## 使用场景<a name="section171384529150"></a>
 
 advanced_ui框架提供了丰富的、ui设计统一的、高效的UI组合组件、样式定义，组件之间相互独立，随取随用，也可以在需求相同的地方重复使用。开发者可以高效的使用，节省大量的工作量。
 
 ## 使用说明
-> 见[doc文件夹](https://gitee.com/openharmony-sig/arkui_advanced_ui_component/tree/master/doc)
+> 各组件使用说明见组件目录内同名 .md 文件（如 customappbar/customappbar.md）；静态库集成见 advanced_ui_component_static/advanced_ui_component_static.md。
 
- 
+## 演进方向
+三个拉起组件（FullScreenLaunchComponent、HalfScreenLaunchComponent、InnerFullScreenLaunchComponent）是本仓的主要演进方向。
