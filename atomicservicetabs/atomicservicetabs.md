@@ -2,7 +2,7 @@
 
 ## 项目概述
 
-AtomicServiceTabs 是 HarmonyOS 原子化服务的标签页组件，提供统一的标签切换交互体验。
+AtomicServiceTabs 是 HarmonyOS 元服务的标签页组件，提供统一的标签切换交互体验。
 
 ## 目录结构
 
