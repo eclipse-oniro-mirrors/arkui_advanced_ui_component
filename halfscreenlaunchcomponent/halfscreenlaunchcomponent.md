@@ -2,7 +2,7 @@
 
 ## 项目概述
 
-HalfScreenLaunchComponent 是 HarmonyOS 元服务的半屏启动组件，支持以半屏弹窗模式拉起和展示元服务。
+HalfScreenLaunchComponent 是 HarmonyOS 原子化服务的半屏启动组件，支持以半屏弹窗模式拉起和展示原子化服务。
 
 ## 目录结构
 
@@ -19,22 +19,22 @@ halfscreenlaunchcomponent/
 
 ## 核心功能
 
-- **半屏弹窗**：以半屏嵌入式模式拉起元服务
-- **生命周期管理**：提供 onTerminated 回调处理元服务终止事件
-- **事件通信**：支持 onReceive 接收元服务回传事件（带白名单过滤）
+- **半屏弹窗**：以半屏嵌入式模式拉起原子化服务
+- **生命周期管理**：提供 onTerminated 回调处理原子化服务终止事件
+- **事件通信**：支持 onReceive 接收原子化服务回传事件（带白名单过滤）
 - **错误处理**：提供 onError 回调处理启动失败
 - **状态栏内容色控制**：接收 setStatusBarColor 事件后设置状态栏文字颜色，并在内嵌退出时恢复
 
 ## 组件参数
 
-- `appId`：元服务 App ID
+- `appId`：原子化服务 App ID
 - `options`：启动选项配置
 - `content`：自定义内容构建器
 
 ## 回调事件
 
 - `onError`：启动错误回调，汇入四条错误源——① query 鉴权不通过（code 16000012、name `atomic_service_open_fail`）；② openAtomicService Promise reject（name `open_atomic_service_fail`）；③ openAtomicService 同步抛出（name `open_atomic_service_sync_fail`）；④ 内嵌 UIExtensionComponent.onError 透传
-- `onTerminated`：元服务终止回调（转发自 UIExtensionComponent）
+- `onTerminated`：原子化服务终止回调（转发自 UIExtensionComponent）
 - `onReceive`：接收事件回调，白名单过滤：仅转发键名含 `ohos.atomicService.window` 的项，剔除状态栏颜色内部键（`...function` 值为 setStatusBarColor、`...param.color.numeric`），全被剔除时不回调；半屏无 requestComponentTerminate 处理（与全屏差异）
 
 ## 嵌入式模式
