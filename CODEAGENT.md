@@ -13,12 +13,13 @@
 | atomicservicesearch | AtomicServiceSearch搜索组件，提供统一搜索交互体验，详细介绍参考@atomicservicesearch/atomicservicesearch.md |
 | atomicservicetabs | AtomicServiceTabs标签页组件，提供标签切换功能，详细介绍参考@atomicservicetabs/atomicservicetabs.md |
 | atomicserviceweb | 适用于元服务的Web组件，提供Web内容加载和交互，详细介绍参考@atomicserviceweb/atomicserviceweb.md |
-| fullscreenlaunchcomponent | 全屏嵌入式组件，支持在元服务中全屏嵌入式拉起元服务，详细介绍参考@fullscreenlaunchcomponent/fullscreenlaunchcomponent.md |
+| fullscreenlaunchcomponent | 全屏启动组件（非系统接口，第三方应用和元服务可用），通过 appId/options 属性配置启动参数并全屏嵌入式展示，详细介绍参考@fullscreenlaunchcomponent/fullscreenlaunchcomponent.md |
 | halfscreenlaunchcomponent | 半屏嵌入式组件，支持在元服务中半屏嵌入式拉起元服务，详细介绍参考@halfscreenlaunchcomponent/halfscreenlaunchcomponent.md |
-| innerfullscreenlaunchcomponent | 全屏嵌入式组件，支持在一方系统应用中全屏嵌入式拉起元服务，详细介绍参考@innerfullscreenlaunchcomponent/innerfullscreenlaunchcomponent.md |
+| innerfullscreenlaunchcomponent | 应用内全屏启动组件（系统接口，仅系统应用可用），调用 LaunchController.launchAtomicService 启动元服务，详细介绍参考@innerfullscreenlaunchcomponent/innerfullscreenlaunchcomponent.md |
 | interstitialdialogaction | 弹框组件，提供临时任务型弹窗，详细介绍参考@interstitialdialogaction/interstitialdialogaction.md |
 | navpushpathhelper | 页面路由管理工具，对ArkUI的NavPathStack进行封装，提供页面路由管理功能，详细介绍参考@navpushpathhelper/navpushpathhelper.md |
 | advanced_ui_component_static | 静态版本组件库，对标ArkTS 1.2标准的组件，详细介绍参考@advanced_ui_component_static/advanced_ui_component_static.md |
+
 ## 目录结构
 
 ```
@@ -28,9 +29,9 @@ arkui_advanced_ui_component/
 ├── atomicservicesearch/             # 搜索组件
 ├── atomicservicetabs/               # 标签页组件
 ├── atomicserviceweb/                # Web组件
-├── fullscreenlaunchcomponent/       # 全屏嵌入式组件
-├── halfscreenlaunchcomponent/       # 半屏嵌入式组件
-├── innerfullscreenlaunchcomponent/  # Inner全屏嵌入式组件
+├── fullscreenlaunchcomponent/       # 全屏拉起组件
+├── halfscreenlaunchcomponent/       # 半屏拉起组件
+├── innerfullscreenlaunchcomponent/  # 应用内全屏拉起组件
 ├── interstitialdialogaction/        # 弹框组件
 ├── navpushpathhelper/               # 导航路径助手
 ├── advanced_ui_component_static/    # 静态组件
@@ -44,9 +45,9 @@ arkui_advanced_ui_component/
 
 本组件库主要支持以下元服务嵌入式场景：
 
-1. **半屏嵌入式**：元服务以半屏弹窗形式展示
-2. **全屏嵌入式**：元服务以全屏形式嵌入到宿主应用
-3. **内部全屏嵌入式**：在应用内部全屏拉起元服务
+1. **半屏嵌入式**：元服务以半屏弹窗形式展示（HalfScreenLaunchComponent）
+2. **全屏嵌入式**：元服务以全屏形式嵌入到宿主应用（FullScreenLaunchComponent，三方应用可用）
+3. **应用内全屏启动**：系统应用内全屏启动元服务（InnerFullScreenLaunchComponent，系统接口）
 4. **常规窗口模式**：元服务以独立窗口形式运行
 
 ## 技术栈
@@ -69,8 +70,10 @@ component_name/
 ├── source/
 │   └── component_name.ets    # 组件在ArkTS侧的代码实现
 ├── interfaces/
-│   └── component_name.js     # 组件经过编译后的js侧的代码实现
-└── BUILD.gn
+│   ├── component_name.js     # 组件经过编译后的js侧的代码实现
+│   ├── component_name.cpp    # native侧代码实现
+│   └── BUILD.gn              # 构建配置（在interfaces/下，非组件根目录）
+└── component_name.md         # 组件知识文档
 ```
 
 `component_name` 是组件的名称。
@@ -79,6 +82,14 @@ component_name/
 - `component_name.ets`：组件在ArkTS侧的代码实现，在实际的编译过程中不会参与编译，对编译过程而言这个是无用的冗余代码。只在组件功能开发时提供ArkTS侧的参考。
 - `component_name.js`：组件经过编译后的js侧的代码实现，在实际的编译过程中会参与编译。
 - `BUILD.gn`：组件的构建配置文件，用于指定组件的编译规则和依赖项。
+
+## 知识文档同步规则
+
+**每次修改本仓代码时，若识别到知识性变更，必须同步更新对应的 md 知识文档**：
+
+- **触发条件**：代码改动影响 md 文档所描述的事实，包括——接口签名（属性/方法/事件/回调）、参数类型与默认值、事件名与通信协议、行为机制（降级策略/防重/动效等）、目录结构、构建配置。
+- **同步对象**：组件目录下同名知识文档（如 `customappbar/customappbar.md`、`fullscreenlaunchcomponent/fullscreenlaunchcomponent.md`）；仓级事实变更（组件清单、目录结构、构建链）同步本文件与 README/README_zh。
+- **同步原则**：代码是唯一事实来源，文档描述不确定时以代码为准；改 `source/*.ets` 逻辑时同步 `interfaces/*.js` 编译产物的既有规则不变，md 文档纳入同一同步链。
 
 ## 编译方法
 

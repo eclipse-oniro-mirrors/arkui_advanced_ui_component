@@ -19,6 +19,7 @@ group("advanced_ui_component") {
     "atomicserviceweb/interfaces:atomicserviceweb",
     "customappbar/atomicservicemenubar:atomicservicemenubar",
     "customappbar/interfaces:custom_app_bar",
+    "fullscreenlaunchcomponent/interfaces:fullscreenlaunchcomponent",
     "halfscreenlaunchcomponent/interfaces:halfscreenlaunchcomponent",
     "innerfullscreenlaunchcomponent/interfaces:innerfullscreenlaunchcomponent",
     "interstitialdialogaction/interfaces:interstitialdialogaction",
