@@ -35,7 +35,7 @@ atomicserviceweb/
 1. **原子化服务引擎集成**：动态加载 `atomicbasicengine` 模块
 2. **权限管理**：使用 `abilityAccessCtrl` 处理权限请求
 3. **支付服务**：集成 `paymentService` 支付能力（payment.requestPayment）
-4. **身份认证**：集成 `authentication` 身份认证（account.login）
+4. **华为账号登录**：通过 Account Kit（`@kit.AccountKit`）的 `authentication` 模块提供华为账号登录能力（account.login）
 5. **行为打点**：使用 hiAppEvent 进行行为打点上报（HiAnalyticsUtil，api_diagnostic 域）
 
 ## 支持的协议
