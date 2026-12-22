@@ -19,6 +19,7 @@
 | interstitialdialogaction | 弹框组件，提供临时任务型弹窗，详细介绍参考@interstitialdialogaction/interstitialdialogaction.md |
 | navpushpathhelper | 页面路由管理工具，对ArkUI的NavPathStack进行封装，提供页面路由管理功能，详细介绍参考@navpushpathhelper/navpushpathhelper.md |
 | advanced_ui_component_static | 静态版本组件库，对标ArkTS 1.2标准的组件，详细介绍参考@advanced_ui_component_static/advanced_ui_component_static.md |
+
 ## 目录结构
 
 ```
@@ -69,8 +70,10 @@ component_name/
 ├── source/
 │   └── component_name.ets    # 组件在ArkTS侧的代码实现
 ├── interfaces/
-│   └── component_name.js     # 组件经过编译后的js侧的代码实现
-└── BUILD.gn
+│   ├── component_name.js     # 组件经过编译后的js侧的代码实现
+│   ├── component_name.cpp    # native侧代码实现
+│   └── BUILD.gn              # 构建配置（在interfaces/下，非组件根目录）
+└── component_name.md         # 组件知识文档
 ```
 
 `component_name` 是组件的名称。
@@ -79,6 +82,14 @@ component_name/
 - `component_name.ets`：组件在ArkTS侧的代码实现，在实际的编译过程中不会参与编译，对编译过程而言这个是无用的冗余代码。只在组件功能开发时提供ArkTS侧的参考。
 - `component_name.js`：组件经过编译后的js侧的代码实现，在实际的编译过程中会参与编译。
 - `BUILD.gn`：组件的构建配置文件，用于指定组件的编译规则和依赖项。
+
+## 知识文档同步规则
+
+**每次修改本仓代码时，若识别到知识性变更，必须同步更新对应的 md 知识文档**：
+
+- **触发条件**：代码改动影响 md 文档所描述的事实，包括——接口签名（属性/方法/事件/回调）、参数类型与默认值、事件名与通信协议、行为机制（降级策略/防重/动效等）、目录结构、构建配置。
+- **同步对象**：组件目录下同名知识文档（如 `customappbar/customappbar.md`、`fullscreenlaunchcomponent/fullscreenlaunchcomponent.md`）；仓级事实变更（组件清单、目录结构、构建链）同步本文件与 README/README_zh。
+- **同步原则**：代码是唯一事实来源，文档描述不确定时以代码为准；改 `source/*.ets` 逻辑时同步 `interfaces/*.js` 编译产物的既有规则不变，md 文档纳入同一同步链。
 
 ## 编译方法
 
