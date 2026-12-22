@@ -69,9 +69,9 @@ arkui_advanced_ui_component
 | AtomicServiceSearch | Search bar for atomic services |
 | AtomicServiceWeb | Web container for atomic services |
 | CustomAppBar | Custom app bar (menu bar) for atomic services |
-| FullScreenLaunchComponent | Full-screen atomic service launch |
+| FullScreenLaunchComponent | Full-screen atomic service launch (available to third-party apps) |
 | HalfScreenLaunchComponent | Half-screen atomic service launch |
-| InnerFullScreenLaunchComponent | Inner full-screen atomic service launch |
+| InnerFullScreenLaunchComponent | In-app full-screen atomic service launch (system API, system apps only) |
 | InterstitialDialogAction | Interstitial dialog |
 | advanced_ui_component_static | Static library integration of advanced UI components |
 
