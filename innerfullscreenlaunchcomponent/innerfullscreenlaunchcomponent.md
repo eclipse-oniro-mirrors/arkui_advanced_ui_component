@@ -2,23 +2,36 @@
 
 ## 项目概述
 
-InnerFullScreenLaunchComponent 是 HarmonyOS 元服务的内部全屏启动组件，支持在应用内部以全屏模式拉起元服务。嵌入分支为 `bindContentCover(ModalTransition.NONE, enableSafeArea: true)` 全屏模态覆盖，窗口模式跟随 `FOLLOW_HOST_WINDOW_MODE`。
+InnerFullScreenLaunchComponent 是 HarmonyOS 元服务的应用内全屏拉起组件，用于在一方系统应用内以全屏模式拉起元服务。该组件是系统接口（`@systemapi`），仅一方系统应用可用；拉起动作通过 `LaunchController.launchAtomicService(appId, options)` 命令式触发，展示形态为 `bindContentCover(ModalTransition.NONE, enableSafeArea: true)` 无转场全屏覆盖，窗口模式始终跟随宿主（`FOLLOW_HOST_WINDOW_MODE`）。
+
+## 与 FullScreenLaunchComponent 的区别
+
+两者都提供全屏拉起元服务的能力，差别在使用方、拉起方式和窗口策略：
+
+| 维度 | FullScreenLaunchComponent | InnerFullScreenLaunchComponent |
+| --- | --- | --- |
+| 使用方 | 三方应用/元服务可用 | 系统接口（`@systemapi`），仅一方系统应用可用 |
+| 拉起方式 | 声明式：`appId`、`options` 属性，宿主在 content 内触发 | 命令式：`controller.launchAtomicService(appId, options)` |
+| 展示形态 | `bindContentCover` 默认模态转场 | `bindContentCover(ModalTransition.NONE, enableSafeArea: true)`，无转场且内容避让安全区 |
+| 窗口模式 | API<20 跟随 UIExtensionAbility 窗口；API>=20 跟随宿主窗口 | 始终 `FOLLOW_HOST_WINDOW_MODE` |
+| 主动关闭事件 | 支持 `ohos.param.key.requestComponentTerminate` | 不支持 |
+| launchType | `FULL_SCREEN_LAUNCH` | `EMBED_INNER_FULL` |
 
 ## 目录结构
 
 ```
 innerfullscreenlaunchcomponent/
 ├── source/
-│   └── innerfullscreenlaunchcomponent.ets    # Inner全屏嵌入式启动组件实现
+│   └── innerfullscreenlaunchcomponent.ets    # 应用内全屏拉起组件实现
 └── interfaces/
     ├── innerfullscreenlaunchcomponent.cpp    # NAPI 注册
-    ├── innerfullscreenlaunchcomponent.js     # Inner全屏嵌入式启动组件经过编译后的js侧的代码实现
+    ├── innerfullscreenlaunchcomponent.js     # 应用内全屏拉起组件经过编译后的js侧的代码实现
     └── BUILD.gn
 ```
 
 ## 核心功能
 
-- **内部全屏启动**：在宿主应用内部以全屏模式拉起元服务
+- **应用内全屏拉起**：在宿主应用内以全屏模式拉起元服务
 - **控制器模式**：通过 LaunchController 控制启动行为
 - **生命周期管理**：提供 onTerminated 回调处理终止事件
 - **事件通信**：支持 onReceive 接收元服务回传事件
