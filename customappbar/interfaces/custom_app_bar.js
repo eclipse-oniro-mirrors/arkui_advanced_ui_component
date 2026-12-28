@@ -220,7 +220,7 @@ class NativeEventManager {
     /**
      * 在嵌入式拉起的元服务中调用接口主动退出
      * 在ets无法实现，需要在编译后的js中加入对应的实现方法
-     * 
+     *
      * @param thirdCloseCode 元服务主动调用terminal接口退出code，回传ArkUI
      */
     static onThirdClickCallback(thirdCloseCode) {
@@ -348,6 +348,7 @@ export class CustomAppBar extends MenubarBaseInfo {
         this.mdVerticalListener = mediaquery.matchMediaSync('(600vp<=height) and (height<840vp)');
         this.lgVerticalListener = mediaquery.matchMediaSync('(840vp<=height) and (height<1440vp)');
         this.xlVerticalListener = mediaquery.matchMediaSync('(1440vp<=height)');
+        this.isBreakPointListenerInited = false;
         this.isEmbedComp = false;
         this.isSystemApp = false;
         this.isShowRevisit = false;
@@ -393,7 +394,7 @@ export class CustomAppBar extends MenubarBaseInfo {
                 this.isShowRevisit = res;
                 this.isShowRevisitFinished = true;
             }).catch((err) => {
-                hilog.error(0x3900, LOG_TAG, `checkShowRevisit failed, error is ${err.message}`);
+                hilog.error(0x3900, LOG_TAG, 'checkShowRevisit failed, error is %{private}s', err.message);
                 this.isShowRevisitFinished = true;
             });
         } else {
@@ -413,13 +414,13 @@ export class CustomAppBar extends MenubarBaseInfo {
                 atomicBasicEngine = res;
                 this.updateShowVisitStatus();
             }).catch((err) => {
-                hilog.error(0x3900, LOG_TAG, `dynamic import atomicbasicengine failed, error: ${err.message}`);
+                hilog.error(0x3900, LOG_TAG, 'dynamic import atomicbasicengine failed, error: %{private}s', err.message);
             });
             const analyticsData = 
                 HiAnalyticsUtil.getAnalyticsData(this.launchType, this.hostType, this.hostAppId);
             HiAnalyticsUtil.reportAtomicLaunchTypeEvent(analyticsData);
         } catch(err) {
-            hilog.error(0x3900, LOG_TAG, `exception occurred while aboutToAppear, error is ${err.message}`);
+            hilog.error(0x3900, LOG_TAG, 'exception occurred while aboutToAppear, error is %{private}s', err.message);
         }
     }
     aboutToBeDeleted() {
@@ -452,6 +453,10 @@ export class CustomAppBar extends MenubarBaseInfo {
         }
     }
     initBreakPointListener() {
+        if (this.isBreakPointListenerInited) {
+            return;
+        }
+        this.isBreakPointListenerInited = true;
         this.smListener.on('change', (mediaQueryResult) => {
             if (mediaQueryResult.matches) {
                 this.breakPoint = BreakPointsType.SM;
@@ -660,7 +665,7 @@ export class CustomAppBar extends MenubarBaseInfo {
                 hilog.error(0x3900, LOG_TAG, `onReceiveEvent, RevisitPanelExitCode is invalid, code = ${result.RevisitPanelExitCode}`);
             }
         } catch (err) {
-            hilog.error(0x3900, LOG_TAG, `onReceiveEvent, fail to parse param, error: ${err.message}`);
+            hilog.error(0x3900, LOG_TAG, 'onReceiveEvent, fail to parse param, error: %{private}s', err.message);
         }
     }
 
@@ -671,21 +676,24 @@ export class CustomAppBar extends MenubarBaseInfo {
     getWantParamEvent(param) {
         try {
             const wantParam = JSON.parse(param);
-            this.launchType = wantParam[ARKUI_APP_BAR_LAUNCH_TYPE];
-            this.hostType = wantParam[ARKUI_APP_BAR_HOST_TYPE];
-            this.hostAppId = wantParam[ARKUI_APP_BAR_HOST_APP_ID];
+            const launchTypeValue = wantParam[ARKUI_APP_BAR_LAUNCH_TYPE];
+            this.launchType = typeof launchTypeValue === 'string' ? launchTypeValue : '';
+            const hostTypeValue = wantParam[ARKUI_APP_BAR_HOST_TYPE];
+            this.hostType = (typeof hostTypeValue === 'string' || typeof hostTypeValue === 'number') ? hostTypeValue : '';
+            const hostAppIdValue = wantParam[ARKUI_APP_BAR_HOST_APP_ID];
+            this.hostAppId = typeof hostAppIdValue === 'string' ? hostAppIdValue : '';
             this.isEmbedComp = embedCompTypeList.has(this.launchType);
             // isSystemApp信息由内部接口定义，只能返回boolean类型或者undefined类型
             this.isSystemApp = wantParam[ARKUI_APP_BAR_SYSTEM_APP_FLAG] ?? false;
             const visibleInfo = wantParam[ARKUI_APP_BAR_VISIBILITY_INFO];
-            // isVisible信息由用户传入，类型不定，需要严格判断
+            // 宿主经 want 下发，仅一方系统应用拉起方生效；类型不定需严格判断
             if (typeof visibleInfo === 'boolean' && this.isSystemApp) {
                 this.isShowMenubar = visibleInfo ? Visibility.Visible : Visibility.None;
             } else {
                 hilog.error(0x3900, LOG_TAG, `fail to set visibility of menubar because of invalid param`);
             }
         } catch (err) {
-            hilog.error(0x3900, LOG_TAG, `fail to parse param, err = ${err.message}`);
+            hilog.error(0x3900, LOG_TAG, 'fail to parse param, err = %{private}s', err.message);
         }
     }
 
@@ -738,7 +746,7 @@ export class CustomAppBar extends MenubarBaseInfo {
         } else if (eventName === ARKUI_APP_BAR_ON_BACK_PRESSED) {
             this.backPressedEvent();
         } else if (eventName === ARKUI_APP_BAR_IS_MENUBAR_VISIBLE && !this.isEmbedComp) {
-            // 仅当嵌入式组件拉起元服务，且拉起方是一方系统应用时，对menubar显隐的设置才会生效
+            // 非嵌入式场景由元服务进程内经 AtomServiceMenuBar API 自行设置；嵌入式场景由此处 !isEmbedComp 拦截
             this.isShowMenubar = (param === 'true') ? Visibility.Visible : Visibility.None;
         } else if (eventName === ARKUI_APP_BAR_GET_WANT_PARAM) {
             this.getWantParamEvent(param);
@@ -929,7 +937,7 @@ export class CustomAppBar extends MenubarBaseInfo {
             Button.accessibilityText(this.serviceMenuRead);
             Gesture.create(GesturePriority.Low);
             TapGesture.create();
-            TapGesture.onAction(this.throttledMenuClickHandler || (this.throttledMenuClickHandler = 
+            TapGesture.onAction(this.throttledMenuClickHandler || (this.throttledMenuClickHandler =
                 ThrottleUtil.throttle(() => {
                 NativeEventManager.onMenuButtonClick(this.launchType);
             })));
@@ -1023,7 +1031,7 @@ export class CustomAppBar extends MenubarBaseInfo {
             Row.backgroundColor(Color.Transparent);
             ViewStackProcessor.visualState();
             Row.borderRadius(EYELASH_HEIGHT / 2);
-            Row.onClick(this.throttledTitleClickHandler || (this.throttledTitleClickHandler = 
+            Row.onClick(this.throttledTitleClickHandler || (this.throttledTitleClickHandler =
                 ThrottleUtil.throttle(() => {
                 NativeEventManager.onEyelashTitleClick(this.bundleName);
             })));
@@ -1334,7 +1342,7 @@ class HiAnalyticsUtil {
             let bundleInfo = bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_SIGNATURE_INFO);
             HiAnalyticsUtil.appIdentifier = bundleInfo.signatureInfo?.appIdentifier;
         } catch (err) {
-            hilog.error(0x3900, LOG_TAG, `getAppIdentifier failed, error message is ${err.message}`);
+            hilog.error(0x3900, LOG_TAG, 'getAppIdentifier failed, error message is %{private}s', err.message);
         }
         return HiAnalyticsUtil.appIdentifier;
     }
@@ -1404,10 +1412,10 @@ class HiAnalyticsUtil {
             hiAppEvent.write(event).then(() => {
                 hilog.info(0x3900, LOG_TAG, 'writeLaunchEvent success');
             }).catch((err) => {
-                hilog.error(0x3900, LOG_TAG, `writeLaunchEvent failed, error is ${err.message}`);
+                hilog.error(0x3900, LOG_TAG, 'writeLaunchEvent failed, error is %{private}s', err.message);
             });
         } catch (err) {
-            hilog.error(0x3900, LOG_TAG, `writeLaunchEvent failed, error is ${err.message}`);
+            hilog.error(0x3900, LOG_TAG, 'writeLaunchEvent failed, error is %{private}s', err.message);
         }
     }
     /**
@@ -1427,7 +1435,7 @@ class HiAnalyticsUtil {
             });
             HiAnalyticsUtil.writeLaunchEvent(content, Date.now());
         } catch (err) {
-            hilog.error(0x3900, LOG_TAG, `reportAtomicLaunchTypeEvent failed, error is ${err.message}`);
+            hilog.error(0x3900, LOG_TAG, 'reportAtomicLaunchTypeEvent failed, error is %{private}s', err.message);
         }
     }
 }
