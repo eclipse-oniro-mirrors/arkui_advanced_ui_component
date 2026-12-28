@@ -45,6 +45,19 @@ napi_value MenubarAPIImplement::setMenubarVisible(napi_env env, napi_callback_in
         napi_close_handle_scope(env, handleScope);
         return nullptr;
     }
+    if (argc < 2) {
+        FLOG_ERR("wrong number of arguments");
+        napi_close_handle_scope(env, handleScope);
+        return nullptr;
+    }
+    napi_valuetype contextType = napi_undefined;
+    napi_valuetype visibleType = napi_undefined;
+    if (napi_typeof(env, args[0], &contextType) != napi_ok || contextType != napi_object ||
+        napi_typeof(env, args[1], &visibleType) != napi_ok || visibleType != napi_boolean) {
+        FLOG_ERR("param type invalid, context object and visible boolean expected");
+        napi_close_handle_scope(env, handleScope);
+        return nullptr;
+    }
     bool isMenubarVisible = false;
     if (napi_get_value_bool(env, args[1], &isMenubarVisible) != napi_ok) {
         FLOG_ERR("failed to get bool value from napi value");
