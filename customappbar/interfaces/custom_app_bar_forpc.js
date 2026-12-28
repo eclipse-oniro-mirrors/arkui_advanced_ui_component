@@ -96,6 +96,7 @@ export class CustomAppBarForPC extends ViewPU {
         this.__statusBarHeight = new ObservedPropertySimplePU(0, this, 'statusBarHeight');
         this.isDark = true;
         this.windowClass = undefined;
+        this.isDestroyed = false;
         this.setInitiallyProvidedValue(params);
         this.finalizeConstruction();
     }
@@ -291,6 +292,10 @@ export class CustomAppBarForPC extends ViewPU {
         }
         let context = getContext(this);
         context?.windowStage?.getMainWindow().then(data => {
+            // 组件已销毁时不再注册监听，避免监听器永久残留
+            if (this.isDestroyed) {
+                return;
+            }
             this.windowClass = data;
             this.windowClass?.setWindowDecorVisible(false);
             this.windowClass?.setWindowTitleButtonVisible(false, false, false);
@@ -303,9 +308,7 @@ export class CustomAppBarForPC extends ViewPU {
                 this.windowClass?.setWindowTitleMoveEnabled(true);
             }
         }).catch((err) => {
-            if (err.code) {
-                console.error(`Failed to obtain the main window. Cause code: ${err.code}, message: ${err.message}`);
-            }
+            console.error(`Failed to obtain the main window. Cause code: ${err.code}, message: ${err.message}`);
         });
     }
     updateMaximizeResource(windowStatusType) {
@@ -318,6 +321,7 @@ export class CustomAppBarForPC extends ViewPU {
         }
     }
     aboutToDisappear() {
+        this.isDestroyed = true;
         this.windowClass?.off('windowStatusChange');
     }
     parseBoolean(value) {
