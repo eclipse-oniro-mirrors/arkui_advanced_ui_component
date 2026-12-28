@@ -35,7 +35,7 @@ halfscreenlaunchcomponent/
 
 - `onError`：启动错误回调，汇入四条错误源——① query 鉴权不通过（code 16000012、name `atomic_service_open_fail`）；② openAtomicService Promise reject（name `open_atomic_service_fail`）；③ openAtomicService 同步抛出（name `open_atomic_service_sync_fail`）；④ 内嵌 UIExtensionComponent.onError 透传
 - `onTerminated`：元服务终止回调（转发自 UIExtensionComponent）
-- `onReceive`：接收事件回调，白名单过滤：仅转发键名含 `ohos.atomicService.window` 的项，剔除状态栏颜色内部键（`...function` 值为 setStatusBarColor、`...param.color.numeric`），全被剔除时不回调；半屏无 requestComponentTerminate 处理（与全屏差异）
+- `onReceive`：接收事件回调，白名单过滤：仅转发键名含 `ohos.atomicService.window` 的项，剔除状态栏颜色内部键（`...function` 值为 setStatusBarColor、`...param.color.numeric`），全被剔除时不回调；半屏无 requestComponentTerminate 处理（与全屏差异）。数据来自外部元服务原样透传（WantParams 通道，值为 number/boolean/object 等任意基本类型组合），组件只做键名白名单过滤、不校验 value 内容，宿主须自行防御解析风险
 
 ## 嵌入式模式
 
