@@ -92,9 +92,9 @@ export struct CustomAppBarForPC {
   @State isAdaptPC: boolean = false;
   @State maximizeResource: Resource = this.getIconResource(maximizeButtonResourceId);
   @State statusBarHeight: number = 0;
-
   private isDark: boolean = true;
   private windowClass: window.Window | undefined = undefined;
+  private isDestroyed: boolean = false;
 
   async aboutToAppear(): Promise<void> {
     let bundleFlags = bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_HAP_MODULE;
@@ -116,10 +116,14 @@ export struct CustomAppBarForPC {
       let message = (err as BusinessError).message;
       hilog.error(0x3900, LOG_TAG, 'getBundleInfoForSelf failed: %{public}s', message);
     }
-    
+
     let context = getContext(this) as common.UIAbilityContext;
     context?.windowStage?.getMainWindow().then(
       data => {
+        // 组件已销毁时不再注册监听，避免监听器永久残留
+        if (this.isDestroyed) {
+          return;
+        }
         this.windowClass = data;
         this.windowClass?.setWindowDecorVisible(false);
         this.windowClass?.setWindowTitleButtonVisible(false, false, false);
@@ -133,9 +137,7 @@ export struct CustomAppBarForPC {
         }
       }
     ).catch((err: BusinessError) => {
-      if (err.code) {
-        console.error(`Failed to obtain the main window. Cause code: ${err.code}, message: ${err.message}`);
-      }
+      console.error(`Failed to obtain the main window. Cause code: ${err.code}, message: ${err.message}`);
     });
   }
 
@@ -150,6 +152,7 @@ export struct CustomAppBarForPC {
   }
 
   aboutToDisappear(): void {
+    this.isDestroyed = true;
     this.windowClass?.off('windowStatusChange');
   }
 
@@ -353,7 +356,10 @@ export struct CustomAppBarForPC {
         }
         .id('AtomicServiceMenubarRowId')
         .justifyContent(FlexAlign.End)
-        .margin({ top: LengthMetrics.vp(this.statusBarHeight + VIEW_MARGIN_TOP), end: LengthMetrics.vp(VIEW_MARGIN_RIGHT) })
+        .margin({
+          top: LengthMetrics.vp(this.statusBarHeight + VIEW_MARGIN_TOP),
+          end: LengthMetrics.vp(VIEW_MARGIN_RIGHT)
+        })
         .height(VIEW_HEIGHT)
       }
       .id('AtomicServiceContainerId')
