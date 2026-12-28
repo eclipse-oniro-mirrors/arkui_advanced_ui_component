@@ -49,6 +49,7 @@ export class InnerFullScreenLaunchComponent extends ViewPU {
         this.options = undefined;
         this.__isShow = new ObservedPropertySimplePU(false, this, "isShow");
         this.subscriber = null;
+        this.isDestroyed = false;
         this.apiVersion = 0;
         this.onReceive = undefined;
         this.onError = undefined;
@@ -138,6 +139,11 @@ export class InnerFullScreenLaunchComponent extends ViewPU {
                 hilog.error(0x3900, LOG_TAG, 'Failed to create subscriber, data is null.');
                 return;
             }
+            // 组件已销毁时自清新到手的订阅者，避免订阅永久残留
+            if (this.isDestroyed) {
+                this.unsubscribeEvent(v);
+                return;
+            }
             this.subscriber = v;
             commonEventManager.subscribe(this.subscriber, (x, y) => {
                 if (x) {
@@ -155,35 +161,36 @@ export class InnerFullScreenLaunchComponent extends ViewPU {
         bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_METADATA | 
         bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_SIGNATURE_INFO;
         try {
-            bundleManager.getBundleInfoForSelf(d).then((g) => {
-                if (!g?.targetVersion) {
-                    hilog.error(0x3900, LOG_TAG, 'getBundleInfoForSelf error, targetVersion is undefined');
-                    return;
-                }
+            const g = bundleManager.getBundleInfoForSelfSync(d);
+            if (!g?.targetVersion) {
+                hilog.error(0x3900, LOG_TAG, 'getBundleInfoForSelfSync error, targetVersion is undefined');
+            }
+            else {
                 this.apiVersion = g.targetVersion % 1000;
-                this.isSystemApp = g.appInfo?.systemApp;
-                this.hostType = g.appInfo?.bundleType;
-                this.hostAppId = g.signatureInfo?.appIdentifier;
-                hilog.info(0x3900, LOG_TAG, 'getBundleInfoForSelf success, data: %{public}d.', this.apiVersion);
-            }).catch((f) => {
-                hilog.error(0x3900, LOG_TAG, 'getBundleInfoForSelf fail_1, cause: %{public}s.', f.message);
-            });
+                this.isSystemApp = g.appInfo?.systemApp ?? false;
+                this.hostType = g.appInfo?.bundleType ?? '';
+                this.hostAppId = g.signatureInfo?.appIdentifier ?? '';
+            }
         }
         catch (e) {
-            hilog.error(0x3900, LOG_TAG, 'getBundleInfoForSelf fail_2, cause: %{public}s.', e.message);
+            let message = e?.message ?? '';
+            hilog.error(0x3900, LOG_TAG, 'loadApiVersion getBundleInfoForSelfSync fail, cause: %{public}s.', message);
         }
     }
-    aboutToDisappear() {
-        if (this.subscriber !== null) {
-            commonEventManager.unsubscribe(this.subscriber, (r) => {
-                if (r) {
-                    hilog.error(0x3900, LOG_TAG, 'UnsubscribeCallBack, err: %{public}s.', r.message);
-                }
-                else {
-                    this.subscriber = null;
-                }
-            });
+    unsubscribeEvent(subscriber) {
+        if (subscriber === null) {
+            return;
         }
+        commonEventManager.unsubscribe(subscriber, (r) => {
+            if (r) {
+                hilog.error(0x3900, LOG_TAG, 'UnsubscribeCallBack, err: %{public}s.', r.message);
+            }
+        });
+    }
+    aboutToDisappear() {
+        this.isDestroyed = true;
+        this.unsubscribeEvent(this.subscriber);
+        this.subscriber = null;
     }
     doNothingBuilder(p = null) {
     }
@@ -250,7 +257,7 @@ export class InnerFullScreenLaunchComponent extends ViewPU {
         try {
             this.context.openAtomicService(this.appId, this.options)
                 .then((ability) => {
-                    hilog.info(0x3900, LOG_TAG, '%{public}s open service success!', ability.want);
+                    hilog.info(0x3900, LOG_TAG, 'open service success!');
                 })
                 .catch((e) => {
                     hilog.error(0x3900, LOG_TAG, '%{public}s open service error!', e.message);
@@ -278,32 +285,18 @@ export class InnerFullScreenLaunchComponent extends ViewPU {
                 }
             }
             if (Object.keys(atomicServiceData).length > 0) {
-                this.onReceive(atomicServiceData);
+                this.invokeSafely('onReceive', this.onReceive, atomicServiceData);
             }
         }
     }
     handleOnErrorEvent(e21) {
         this.isShow = false;
         hilog.error(0x3900, LOG_TAG, 'call up UIExtension error! %{public}s', e21.message);
-        if (this.onError) {
-            try {
-                this.onError(e21);
-            }
-            catch (f21) {
-                hilog.error(0x3900, LOG_TAG, 'onError callback error! %{public}s', f21.message);
-            }
-        }
+        this.invokeSafely('onError', this.onError, e21);
     }
     handleOnTerminated(c21) {
         this.isShow = false;
-        if (this.onTerminated) {
-            try {
-                this.onTerminated(c21);
-            }
-            catch (d21) {
-                hilog.error(0x3900, LOG_TAG, 'onTerminated callback error! %{public}s', d21.message);
-            }
-        }
+        this.invokeSafely('onTerminated', this.onTerminated, c21);
     }
     pullUpError(code, name, message) {
         if(!this.onError) {
@@ -314,10 +307,17 @@ export class InnerFullScreenLaunchComponent extends ViewPU {
             name: name,
             message: message
         };
+        this.invokeSafely('onError', this.onError, error);
+    }
+    // 开发者回调统一受控出口，回调抛异常时吞掉并打日志，避免异常沿事件链传播
+    invokeSafely(name, callback, arg) {
+        if (callback === undefined) {
+            return;
+        }
         try {
-            this.onError(error);
+            callback(arg);
         } catch (err) {
-            hilog.error(0x3900, LOG_TAG, 'onError callback error! %{public}s', err.message);
+            hilog.error(0x3900, LOG_TAG, '%{public}s callback error! %{public}s', name, err.message);
         }
     }
     initialRender() {
