@@ -25,8 +25,34 @@
 #include "node_module_inner.h"
  
 static constexpr char FILE_TAG[] = "MenubarAPIImplement";
+// setMenubarVisible的入参个数
+static constexpr size_t ARG_COUNT = 2;
  
 namespace OHOS::AtomicServiceMenubar {
+/**
+ * 入参数量与类型校验，仅做判断不持有需清理资源，失败时交由调用方清理 handleScope
+ */
+static bool CheckMenubarParams(napi_env env, napi_callback_info info, napi_value* args)
+{
+    size_t argc = ARG_COUNT;
+    if (napi_get_cb_info(env, info, &argc, args, nullptr, nullptr) != napi_ok) {
+        FLOG_ERR("failed to get argc from napi value");
+        return false;
+    }
+    if (argc < ARG_COUNT) {
+        FLOG_ERR("wrong number of arguments");
+        return false;
+    }
+    napi_valuetype contextType = napi_undefined;
+    napi_valuetype visibleType = napi_undefined;
+    if (napi_typeof(env, args[0], &contextType) != napi_ok || contextType != napi_object ||
+        napi_typeof(env, args[1], &visibleType) != napi_ok || visibleType != napi_boolean) {
+        FLOG_ERR("param type invalid, context object and visible boolean expected");
+        return false;
+    }
+    return true;
+}
+
 /**
  * set visibility of menubar by CAPI which supported by ArkUI
  */
@@ -38,23 +64,8 @@ napi_value MenubarAPIImplement::setMenubarVisible(napi_env env, napi_callback_in
         FLOG_ERR("failed to open handle scope");
         return nullptr;
     }
-    napi_value args[2] = {nullptr};
-    size_t argc = 2;
-    if (napi_get_cb_info(env, info, &argc, args, nullptr, nullptr) != napi_ok) {
-        FLOG_ERR("failed to get argc from napi value");
-        napi_close_handle_scope(env, handleScope);
-        return nullptr;
-    }
-    if (argc < 2) {
-        FLOG_ERR("wrong number of arguments");
-        napi_close_handle_scope(env, handleScope);
-        return nullptr;
-    }
-    napi_valuetype contextType = napi_undefined;
-    napi_valuetype visibleType = napi_undefined;
-    if (napi_typeof(env, args[0], &contextType) != napi_ok || contextType != napi_object ||
-        napi_typeof(env, args[1], &visibleType) != napi_ok || visibleType != napi_boolean) {
-        FLOG_ERR("param type invalid, context object and visible boolean expected");
+    napi_value args[ARG_COUNT] = {nullptr};
+    if (!CheckMenubarParams(env, info, args)) {
         napi_close_handle_scope(env, handleScope);
         return nullptr;
     }
