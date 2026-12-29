@@ -148,7 +148,7 @@ export class FullScreenLaunchComponent extends ViewPU {
                     return;
                 }
                 hilog.info(0x3900, LOG_TAG, 'Received account logout event.');
-                this.isShow = false;
+                this.updateShow(false);
             });
         });
     }
@@ -166,6 +166,13 @@ export class FullScreenLaunchComponent extends ViewPU {
         this.isDestroyed = true;
         this.unsubscribeEvent(this.subscriber);
         this.subscriber = null;
+    }
+    // isShow 唯一受守卫写入口，组件销毁后丢弃全部状态写入
+    updateShow(value) {
+        if (this.isDestroyed) {
+            return;
+        }
+        this.isShow = value;
     }
     doNothingBuilder(parent = null) {
     }
@@ -210,7 +217,7 @@ export class FullScreenLaunchComponent extends ViewPU {
                 return;
             }
             if (data.isEmbeddedAllowed) {
-                this.isShow = true;
+                this.updateShow(true);
                 hilog.info(0x3900, LOG_TAG, 'EmbeddedOpen is Allowed!');
                 return;
             }
@@ -226,7 +233,7 @@ export class FullScreenLaunchComponent extends ViewPU {
         }
     }
     popUp() {
-        this.isShow = false;
+        this.updateShow(false);
         try {
             this.context.openAtomicService(this.appId, this.options)
                 .then((ability) => {
@@ -259,9 +266,9 @@ export class FullScreenLaunchComponent extends ViewPU {
             return;
         }
         try {
-            callback(arg);
+            callback.call(this, arg);
         } catch (err) {
-            hilog.error(0x3900, LOG_TAG, '%{public}s callback error! %{public}s', name, err.message);
+            hilog.error(0x3900, LOG_TAG, '%{public}s callback error! %{public}s', name, err?.message ?? String(err));
         }
     }
     initialRender() {
@@ -307,12 +314,12 @@ export class FullScreenLaunchComponent extends ViewPU {
         }, UIExtensionComponent);
     }
     handleOnErrorEvent(err) {
-        this.isShow = false;
+        this.updateShow(false);
         hilog.error(0x3900, LOG_TAG, 'call up UIExtension error:%{public}d!%{public}s', err.code, err.message);
         this.invokeSafely('onError', this.onError, err);
     }
     handleOnTerminated(info) {
-        this.isShow = false;
+        this.updateShow(false);
         this.invokeSafely('onTerminated', this.onTerminated, info);
     }
     handleOnReceiveEvent(data) {
@@ -335,7 +342,7 @@ export class FullScreenLaunchComponent extends ViewPU {
             }
         }
         if (data[requestComponentTerminateKey]) {
-            this.isShow = false;
+            this.updateShow(false);
         }
     }
     updateStatusBarContentColor(g22) {
