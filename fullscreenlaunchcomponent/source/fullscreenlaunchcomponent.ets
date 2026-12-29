@@ -101,7 +101,7 @@ export struct FullScreenLaunchComponent {
             }
  
             hilog.info(0x3900, LOG_TAG, 'Received account logout event.')
-            this.isShow = false;
+            this.updateShow(false);
           })
       })
   }
@@ -121,6 +121,14 @@ export struct FullScreenLaunchComponent {
     this.isDestroyed = true;
     this.unsubscribeEvent(this.subscriber);
     this.subscriber = null;
+  }
+
+  // isShow 唯一受守卫写入口，组件销毁后丢弃全部状态写入
+  private updateShow(value: boolean): void {
+    if (this.isDestroyed) {
+      return;
+    }
+    this.isShow = value;
   }
  
   @Builder
@@ -169,7 +177,7 @@ export struct FullScreenLaunchComponent {
         return;
       }
       if (data.isEmbeddedAllowed) {
-        this.isShow = true;
+        this.updateShow(true);
         hilog.info(0x3900, LOG_TAG, 'EmbeddedOpen is Allowed!');
         return;
       }
@@ -185,7 +193,7 @@ export struct FullScreenLaunchComponent {
   }
  
   popUp(): void {
-    this.isShow = false;
+    this.updateShow(false);
     try {
       this.context.openAtomicService(this.appId, this.options)
         .then((ability) => {
@@ -220,9 +228,9 @@ export struct FullScreenLaunchComponent {
       return;
     }
     try {
-      callback(arg);
+      callback.call(this, arg);
     } catch (err) {
-      hilog.error(0x3900, LOG_TAG, '%{public}s callback error! %{public}s', name, err.message);
+      hilog.error(0x3900, LOG_TAG, '%{public}s callback error! %{public}s', name, err?.message ?? String(err));
     }
   }
  
@@ -268,13 +276,13 @@ export struct FullScreenLaunchComponent {
   }
 
   private handleOnErrorEvent(err: BusinessError): void {
-    this.isShow = false;
+    this.updateShow(false);
     hilog.error(0x3900, LOG_TAG, 'call up UIExtension error:%{public}d!%{public}s', err.code, err.message);
     this.invokeSafely('onError', this.onError, err);
   }
 
   private handleOnTerminated(info: TerminationInfo): void {
-    this.isShow = false;
+    this.updateShow(false);
     this.invokeSafely('onTerminated', this.onTerminated, info);
   }
 
@@ -298,7 +306,7 @@ export struct FullScreenLaunchComponent {
       }
     }
     if (data[requestComponentTerminateKey]) {
-      this.isShow = false;
+      this.updateShow(false);
     }
   }
 
