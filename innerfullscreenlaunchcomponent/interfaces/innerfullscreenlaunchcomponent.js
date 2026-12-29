@@ -151,7 +151,7 @@ export class InnerFullScreenLaunchComponent extends ViewPU {
                     return;
                 }
                 hilog.info(0x3900, LOG_TAG, 'Received account logout event.');
-                this.isShow = false;
+                this.updateShow(false);
             });
         });
         this.controller.launchAtomicService = this.launchAtomicService;
@@ -192,6 +192,13 @@ export class InnerFullScreenLaunchComponent extends ViewPU {
         this.unsubscribeEvent(this.subscriber);
         this.subscriber = null;
     }
+    // isShow 唯一受守卫写入口，组件销毁后丢弃全部状态写入
+    updateShow(value) {
+        if (this.isDestroyed) {
+            return;
+        }
+        this.isShow = value;
+    }
     doNothingBuilder(p = null) {
     }
     resetOptions() {
@@ -221,7 +228,7 @@ export class InnerFullScreenLaunchComponent extends ViewPU {
     async checkAbility() {
         if (this.isShow) {
             hilog.error(0x3900, LOG_TAG, 'EmbeddedAbility already shows');
-            this.isShow = false;
+            this.updateShow(false);
             return;
         }
         if (this.checkAbilityBusy) {
@@ -238,7 +245,7 @@ export class InnerFullScreenLaunchComponent extends ViewPU {
                 return;
             }
             if (data.isEmbeddedAllowed) {
-                this.isShow = true;
+                this.updateShow(true);
                 hilog.info(0x3900, LOG_TAG, 'EmbeddedOpen is Allowed!');
                 return;
             }
@@ -253,7 +260,7 @@ export class InnerFullScreenLaunchComponent extends ViewPU {
         }
     }
     popUp() {
-        this.isShow = false;
+        this.updateShow(false);
         try {
             this.context.openAtomicService(this.appId, this.options)
                 .then((ability) => {
@@ -290,12 +297,12 @@ export class InnerFullScreenLaunchComponent extends ViewPU {
         }
     }
     handleOnErrorEvent(e21) {
-        this.isShow = false;
+        this.updateShow(false);
         hilog.error(0x3900, LOG_TAG, 'call up UIExtension error! %{public}s', e21.message);
         this.invokeSafely('onError', this.onError, e21);
     }
     handleOnTerminated(c21) {
-        this.isShow = false;
+        this.updateShow(false);
         this.invokeSafely('onTerminated', this.onTerminated, c21);
     }
     pullUpError(code, name, message) {
@@ -315,9 +322,9 @@ export class InnerFullScreenLaunchComponent extends ViewPU {
             return;
         }
         try {
-            callback(arg);
+            callback.call(this, arg);
         } catch (err) {
-            hilog.error(0x3900, LOG_TAG, '%{public}s callback error! %{public}s', name, err.message);
+            hilog.error(0x3900, LOG_TAG, '%{public}s callback error! %{public}s', name, err?.message ?? String(err));
         }
     }
     initialRender() {
@@ -360,7 +367,7 @@ export class InnerFullScreenLaunchComponent extends ViewPU {
             UIExtensionComponent.accessibilityUseSamePage(AccessibilitySamePageMode.SEMI_SILENT);
             UIExtensionComponent.onRelease(() => {
                 hilog.error(0x3900, LOG_TAG, 'onRelease');
-                this.isShow = false;
+                this.updateShow(false);
             });
             UIExtensionComponent.onError(g => {
                 this.handleOnErrorEvent(g);
