@@ -42,7 +42,7 @@ innerfullscreenlaunchcomponent/
 - `options?: AtomicServiceOptions`：启动选项配置
 - `content?: Callback<void>`：自定义内容构建器（@BuilderParam，缺省 doNothingBuilder）
 - `controller?: LaunchController`：启动控制器
-- `onReceive?: Callback<Record<string, Object>>`：接收原子化服务回传事件
+- `onReceive?: Callback<Record<string, Object>>`：接收原子化服务回传事件。数据来自外部元服务原样透传（WantParams 通道，值为 number/boolean/object 等任意基本类型组合），组件只做键名白名单过滤、不校验 value 内容，宿主须自行防御解析风险
 - `onError?: ErrorCallback`：错误回调
 - `onTerminated?: Callback<TerminationInfo>`：终止事件回调
 

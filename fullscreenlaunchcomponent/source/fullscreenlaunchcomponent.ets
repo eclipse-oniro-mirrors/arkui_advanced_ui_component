@@ -40,6 +40,7 @@ export struct FullScreenLaunchComponent {
   options?: AtomicServiceOptions
   @State private isShow: boolean = false;
   private subscriber: commonEventManager.CommonEventSubscriber | null = null;
+  private isDestroyed: boolean = false;
   private apiVersion: number = 0;
   onError?: ErrorCallback;
   onTerminated?: Callback<TerminationInfo>;
@@ -52,23 +53,21 @@ export struct FullScreenLaunchComponent {
   aboutToAppear() {
     let bundleFlags = bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_APPLICATION |
       bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_METADATA | 
-      bundleManager.bundleFlag.GET_BUNDLE_INFO_WITH_SIGNATURE_INFO;
+      bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_SIGNATURE_INFO;
     try {
-      bundleManager.getBundleInfoForSelf(bundleFlags).then((data) => {
-        hilog.info(0x3900, LOG_TAG,
-          'getBundleInfoForSelf success, data: %{public}s.', JSON.stringify(data.targetVersion % 1000));
-          this.apiVersion = data.targetVersion % 1000;
-          this.isSystemApp = data.appInfo?.systemApp;
-          this.hostType = data.appInfo?.bundleType;
-          this.hostAppId = data.signatureInfo?.appIdentifier;
-      }).catch((err: BusinessError) => {
-        hilog.error(0x3900, LOG_TAG,
-          'getBundleInfoForSelf fail_1, cause: %{public}s.', err.message);
-      });
+      const data = bundleManager.getBundleInfoForSelfSync(bundleFlags);
+      if (!data?.targetVersion) {
+        hilog.error(0x3900, LOG_TAG, 'getBundleInfoForSelfSync error, targetVersion is undefined');
+      } else {
+        this.apiVersion = data.targetVersion % 1000;
+        this.isSystemApp = data.appInfo?.systemApp ?? false;
+        this.hostType = data.appInfo?.bundleType ?? '';
+        this.hostAppId = data.signatureInfo?.appIdentifier ?? '';
+      }
     } catch (err) {
-      let message = (err as BusinessError).message;
+      let message = (err as BusinessError)?.message ?? '';
       hilog.error(0x3900, LOG_TAG,
-        'getBundleInfoForSelf fail_2, cause: %{public}s.', message);
+        'aboutToAppear getBundleInfoForSelfSync fail, cause: %{public}s.', message);
     }
     let subscribeInfo: commonEventManager.CommonEventSubscribeInfo = {
       events: [commonEventManager.Support.COMMON_EVENT_DISTRIBUTED_ACCOUNT_LOGOUT],
@@ -78,7 +77,7 @@ export struct FullScreenLaunchComponent {
       (err: Base.BusinessError, data: commonEventManager.CommonEventSubscriber) => {
         if (err) {
           hilog.error(0x3900, LOG_TAG,
-            'Failed to create subscriber, err: %{public}s.', JSON.stringify(err))
+            'Failed to create subscriber, err code: %{public}d, message: %{public}s.', err.code, err.message)
           return;
         }
  
@@ -87,33 +86,49 @@ export struct FullScreenLaunchComponent {
           return;
         }
  
+        // 组件已销毁时自清新到手的订阅者，避免订阅永久残留
+        if (this.isDestroyed) {
+          this.unsubscribeEvent(data);
+          return;
+        }
         this.subscriber = data;
         commonEventManager.subscribe(this.subscriber,
           (err: Base.BusinessError, data: commonEventManager.CommonEventData) => {
             if (err) {
               hilog.error(0x3900, LOG_TAG,
-                'Failed to subscribe common event, err: %{public}s.', JSON.stringify(err))
+                'Failed to subscribe common event, err code: %{public}d, message: %{public}s.', err.code, err.message)
               return;
             }
  
             hilog.info(0x3900, LOG_TAG, 'Received account logout event.')
-            this.isShow = false;
+            this.updateShow(false);
           })
       })
   }
  
-  aboutToDisappear() {
-    if (this.subscriber !== null) {
-      commonEventManager.unsubscribe(this.subscriber, (err) => {
-        if (err) {
-          hilog.error(0x3900, LOG_TAG,
-            'UnsubscribeCallBack, err: %{public}s.', JSON.stringify(err))
-        } else {
-          hilog.info(0x3900, LOG_TAG, 'Unsubscribe.')
-          this.subscriber = null
-        }
-      })
+  unsubscribeEvent(subscriber: commonEventManager.CommonEventSubscriber | null): void {
+    if (subscriber === null) {
+      return;
     }
+    commonEventManager.unsubscribe(subscriber, (err) => {
+      if (err) {
+        hilog.error(0x3900, LOG_TAG, 'UnsubscribeCallBack, err code: %{public}d, message: %{public}s.', err.code, err.message);
+      }
+    });
+  }
+
+  aboutToDisappear() {
+    this.isDestroyed = true;
+    this.unsubscribeEvent(this.subscriber);
+    this.subscriber = null;
+  }
+
+  // isShow 唯一受守卫写入口，组件销毁后丢弃全部状态写入
+  private updateShow(value: boolean): void {
+    if (this.isDestroyed) {
+      return;
+    }
+    this.isShow = value;
   }
  
   @Builder
@@ -162,7 +177,7 @@ export struct FullScreenLaunchComponent {
         return;
       }
       if (data.isEmbeddedAllowed) {
-        this.isShow = true;
+        this.updateShow(true);
         hilog.info(0x3900, LOG_TAG, 'EmbeddedOpen is Allowed!');
         return;
       }
@@ -178,11 +193,11 @@ export struct FullScreenLaunchComponent {
   }
  
   popUp(): void {
-    this.isShow = false;
+    this.updateShow(false);
     try {
       this.context.openAtomicService(this.appId, this.options)
         .then((ability) => {
-          hilog.info(0x3900, LOG_TAG, '%{public}s open service success!', ability.want);
+          hilog.info(0x3900, LOG_TAG, 'open service success!');
         })
         .catch((e) => {
           hilog.error(0x3900, LOG_TAG, '%{public}s open service error!', e.message);
@@ -204,10 +219,18 @@ export struct FullScreenLaunchComponent {
       name: name,
       message: message
     };
+    this.invokeSafely('onError', this.onError, error);
+  }
+
+  // 开发者回调统一受控出口，回调抛异常时吞掉并打日志，避免异常沿事件链传播
+  private invokeSafely<T>(name: string, callback: Callback<T> | undefined, arg: T): void {
+    if (callback === undefined) {
+      return;
+    }
     try {
-      this.onError(error);
+      callback.call(this, arg);
     } catch (err) {
-      hilog.error(0x3900, LOG_TAG, 'onError callback error! %{public}s', err.message);
+      hilog.error(0x3900, LOG_TAG, '%{public}s callback error! %{public}s', name, err?.message ?? String(err));
     }
   }
  
@@ -241,25 +264,26 @@ export struct FullScreenLaunchComponent {
       .height('100%')
       .width('100%')
       .accessibilityUseSamePage(AccessibilitySamePageMode.SEMI_SILENT)
-      .onError(
-        err => {
-          if (this.onError != undefined) {
-            this.onError(err);
-          }
-          this.isShow = false;
-          hilog.error(0x3900, LOG_TAG, 'call up UIExtension error:%{public}d!%{public}s', err.code,
-            err.message)
-        }
-      )
+      .onError(err => {
+        this.handleOnErrorEvent(err);
+      })
       .onTerminated(info => {
-        this.isShow = false;
-        if (this.onTerminated != undefined) {
-          this.onTerminated(info)
-        }
+        this.handleOnTerminated(info);
       })
       .onReceive(data => {
         this.handleOnReceiveEvent(data);
       })
+  }
+
+  private handleOnErrorEvent(err: BusinessError): void {
+    this.updateShow(false);
+    hilog.error(0x3900, LOG_TAG, 'call up UIExtension error:%{public}d!%{public}s', err.code, err.message);
+    this.invokeSafely('onError', this.onError, err);
+  }
+
+  private handleOnTerminated(info: TerminationInfo): void {
+    this.updateShow(false);
+    this.invokeSafely('onTerminated', this.onTerminated, info);
   }
 
   private handleOnReceiveEvent(data: object): void {
@@ -278,11 +302,11 @@ export struct FullScreenLaunchComponent {
         }
       }
       if (Object.keys(atomicServiceData).length > 0) {
-        this.onReceive(atomicServiceData);
+        this.invokeSafely('onReceive', this.onReceive, atomicServiceData);
       }
     }
     if (data[requestComponentTerminateKey]) {
-      this.isShow = false;
+      this.updateShow(false);
     }
   }
 
@@ -328,7 +352,7 @@ export struct FullScreenLaunchComponent {
   /**
    * onReceive()是否回调给开发者
    */
-  private isOnReceiveCallback(key: string, value: string): boolean {
+  private isOnReceiveCallback(key: string, value: Object): boolean {
     return !!key && key.includes(atomicServiceDataTag) &&
       !(key === RECEIVE_PARAM_COLOR_NUMERIC ||
         (key === RECEIVE_FUNCTION && value === SET_STATUS_BAR_COLOR));

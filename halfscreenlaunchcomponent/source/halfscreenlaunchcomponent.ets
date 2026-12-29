@@ -39,6 +39,7 @@ export struct HalfScreenLaunchComponent {
   options?: AtomicServiceOptions;
   @State private isShow: boolean = false;
   private subscriber: commonEventManager.CommonEventSubscriber | null = null;
+  private isDestroyed: boolean = false;
   onError?: ErrorCallback;
   onTerminated?: Callback<TerminationInfo>;
   onReceive?: Callback<Record<string, Object>>;
@@ -52,9 +53,9 @@ export struct HalfScreenLaunchComponent {
     bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_SIGNATURE_INFO;
     try {
       const selfBundleInfo = bundleManager.getBundleInfoForSelfSync(bundleFlags);
-      this.isSystemApp = selfBundleInfo?.appInfo?.systemApp;
-      this.hostType = selfBundleInfo?.appInfo?.bundleType;
-      this.hostAppId = selfBundleInfo?.signatureInfo?.appIdentifier;
+      this.isSystemApp = selfBundleInfo?.appInfo?.systemApp ?? false;
+      this.hostType = selfBundleInfo?.appInfo?.bundleType ?? '';
+      this.hostAppId = selfBundleInfo?.signatureInfo?.appIdentifier ?? '';
     } catch (err) {
       let message = (err as BusinessError)?.message ?? '';
       hilog.error(0x3900, LOG_TAG, 'aboutToAppear getBundleInfoForSelfSync fail, cause: %{public}s.', message);
@@ -67,7 +68,7 @@ export struct HalfScreenLaunchComponent {
       (err: Base.BusinessError, data: commonEventManager.CommonEventSubscriber) => {
         if (err) {
           hilog.error(0x3900, LOG_TAG,
-            'Failed to create subscriber, err: %{public}s.', JSON.stringify(err));
+            'Failed to create subscriber, err code: %{public}d, message: %{public}s.', err.code, err.message);
           return;
         }
 
@@ -76,30 +77,47 @@ export struct HalfScreenLaunchComponent {
           return;
         }
 
+        // 组件已销毁时自清新到手的订阅者，避免订阅永久残留
+        if (this.isDestroyed) {
+          this.unsubscribeEvent(data);
+          return;
+        }
         this.subscriber = data;
         commonEventManager.subscribe(this.subscriber,
           (err: Base.BusinessError, data: commonEventManager.CommonEventData) => {
             if (err) {
               hilog.error(0x3900, LOG_TAG,
-                'Failed to subscribe common event, err: %{public}s.', JSON.stringify(err));
+                'Failed to subscribe common event, err code: %{public}d, message: %{public}s.', err.code, err.message);
               return;
             }
-            this.isShow = false;
+            this.updateShow(false);
           })
       })
   }
 
-  aboutToDisappear(): void {
-    if (this.subscriber !== null) {
-      commonEventManager.unsubscribe(this.subscriber, (err) => {
-        if (err) {
-          hilog.error(0x3900, LOG_TAG,
-            'UnsubscribeCallBack, err: %{public}s.', JSON.stringify(err));
-        } else {
-          this.subscriber = null;
-        }
-      })
+  unsubscribeEvent(subscriber: commonEventManager.CommonEventSubscriber | null): void {
+    if (subscriber === null) {
+      return;
     }
+    commonEventManager.unsubscribe(subscriber, (err) => {
+      if (err) {
+        hilog.error(0x3900, LOG_TAG, 'UnsubscribeCallBack, err code: %{public}d, message: %{public}s.', err.code, err.message);
+      }
+    });
+  }
+
+  aboutToDisappear(): void {
+    this.isDestroyed = true;
+    this.unsubscribeEvent(this.subscriber);
+    this.subscriber = null;
+  }
+
+  // isShow 唯一受守卫写入口，组件销毁后丢弃全部状态写入
+  private updateShow(value: boolean): void {
+    if (this.isDestroyed) {
+      return;
+    }
+    this.isShow = value;
   }
 
   @Builder
@@ -133,7 +151,7 @@ export struct HalfScreenLaunchComponent {
   async checkAbility(): Promise<void> {
     if (this.isShow) {
       hilog.error(0x3900, LOG_TAG, 'EmbeddedAbility already shows');
-      this.isShow = false;
+      this.updateShow(false);
       return;
     }
     if (this.checkAbilityBusy) {
@@ -151,7 +169,7 @@ export struct HalfScreenLaunchComponent {
         return;
       }
       if (data.isEmbeddedAllowed) {
-        this.isShow = true;
+        this.updateShow(true);
         hilog.info(0x3900, LOG_TAG, 'EmbeddedOpen is Allowed!');
         return;
       }
@@ -166,11 +184,11 @@ export struct HalfScreenLaunchComponent {
   }
 
   popUp(): void {
-    this.isShow = false;
+    this.updateShow(false);
     try {
       this.context.openAtomicService(this.appId, this.options)
         .then((ability) => {
-          hilog.info(0x3900, LOG_TAG, '%{public}s open service success!', ability.want);
+          hilog.info(0x3900, LOG_TAG, 'open service success!');
         })
         .catch((e) => {
           hilog.error(0x3900, LOG_TAG, '%{public}s open service error!', e.message);
@@ -199,8 +217,31 @@ export struct HalfScreenLaunchComponent {
         }
       }
       if (Object.keys(atomicServiceData).length > 0) {
-        this.onReceive(atomicServiceData);
+        this.invokeSafely('onReceive', this.onReceive, atomicServiceData);
       }
+    }
+  }
+
+  private handleOnErrorEvent(err: BusinessError): void {
+    this.updateShow(false);
+    hilog.error(0x3900, LOG_TAG, 'call up UIExtension error!%{public}s', err.message);
+    this.invokeSafely('onError', this.onError, err);
+  }
+
+  private handleOnTerminated(info: TerminationInfo): void {
+    this.updateShow(false);
+    this.invokeSafely('onTerminated', this.onTerminated, info);
+  }
+
+  // 开发者回调统一受控出口，回调抛异常时吞掉并打日志，避免异常沿事件链传播
+  private invokeSafely<T>(name: string, callback: Callback<T> | undefined, arg: T): void {
+    if (callback === undefined) {
+      return;
+    }
+    try {
+      callback.call(this, arg);
+    } catch (err) {
+      hilog.error(0x3900, LOG_TAG, '%{public}s callback error! %{public}s', name, err?.message ?? String(err));
     }
   }
 
@@ -213,11 +254,7 @@ export struct HalfScreenLaunchComponent {
       name: name,
       message: message
     };
-    try {
-      this.onError(error);
-    } catch (err) {
-      hilog.error(0x3900, LOG_TAG, 'onError callback error! %{public}s', err.message);
-    }
+    this.invokeSafely('onError', this.onError, error);
   }
 
   build() {
@@ -254,20 +291,11 @@ export struct HalfScreenLaunchComponent {
         .width('100%')
         .accessibilityUseSamePage(AccessibilitySamePageMode.SEMI_SILENT)
         .backgroundColor(Color.Transparent)
-        .onError(
-          err => {
-            if (this.onError) {
-              this.onError(err);
-            }
-            this.isShow = false;
-            hilog.error(0x3900, LOG_TAG, 'call up UIExtension error!%{public}s', err.message);
-          }
-        )
+        .onError(err => {
+          this.handleOnErrorEvent(err);
+        })
         .onTerminated(info => {
-          this.isShow = false;
-          if (this.onTerminated) {
-            this.onTerminated(info);
-          }
+          this.handleOnTerminated(info);
         })
         .onReceive(data => {
           this.handleOnReceiveEvent(data);
@@ -320,7 +348,7 @@ export struct HalfScreenLaunchComponent {
   /**
    * onReceive()是否回调给开发者
    */
-  private isOnReceiveCallback(key: string, value: string): boolean {
+  private isOnReceiveCallback(key: string, value: Object): boolean {
     return !!key && key.includes(atomicServiceDataTag) &&
       !(key === RECEIVE_PARAM_COLOR_NUMERIC ||
         (key === RECEIVE_FUNCTION && value === SET_STATUS_BAR_COLOR));
