@@ -132,7 +132,7 @@ export class HalfScreenLaunchComponent extends ViewPU {
                     hilog.error(0x3900, LOG_TAG, 'Failed to subscribe common event, err code: %{public}d, message: %{public}s.', err.code, err.message);
                     return;
                 }
-                this.isShow = false;
+                this.updateShow(false);
             });
         });
     }
@@ -150,6 +150,13 @@ export class HalfScreenLaunchComponent extends ViewPU {
         this.isDestroyed = true;
         this.unsubscribeEvent(this.subscriber);
         this.subscriber = null;
+    }
+    // isShow 唯一受守卫写入口，组件销毁后丢弃全部状态写入
+    updateShow(value) {
+        if (this.isDestroyed) {
+            return;
+        }
+        this.isShow = value;
     }
     doNothingBuilder(parent = null) {
     }
@@ -180,7 +187,7 @@ export class HalfScreenLaunchComponent extends ViewPU {
     async checkAbility() {
         if (this.isShow) {
             hilog.error(0x3900, LOG_TAG, 'EmbeddedAbility already shows');
-            this.isShow = false;
+            this.updateShow(false);
             return;
         }
         if (this.checkAbilityBusy) {
@@ -197,7 +204,7 @@ export class HalfScreenLaunchComponent extends ViewPU {
                 return;
             }
             if (data.isEmbeddedAllowed) {
-                this.isShow = true;
+                this.updateShow(true);
                 hilog.info(0x3900, LOG_TAG, 'EmbeddedOpen is Allowed!');
                 return;
             }
@@ -212,7 +219,7 @@ export class HalfScreenLaunchComponent extends ViewPU {
         }
     }
     popUp() {
-        this.isShow = false;
+        this.updateShow(false);
         try {
             this.context.openAtomicService(this.appId, this.options)
                 .then((ability) => {
@@ -249,12 +256,12 @@ export class HalfScreenLaunchComponent extends ViewPU {
         }
     }
     handleOnErrorEvent(err) {
-        this.isShow = false;
+        this.updateShow(false);
         hilog.error(0x3900, LOG_TAG, 'call up UIExtension error!%{public}s', err.message);
         this.invokeSafely('onError', this.onError, err);
     }
     handleOnTerminated(info) {
-        this.isShow = false;
+        this.updateShow(false);
         this.invokeSafely('onTerminated', this.onTerminated, info);
     }
     // 开发者回调统一受控出口，回调抛异常时吞掉并打日志，避免异常沿事件链传播
@@ -263,9 +270,9 @@ export class HalfScreenLaunchComponent extends ViewPU {
             return;
         }
         try {
-            callback(arg);
+            callback.call(this, arg);
         } catch (err) {
-            hilog.error(0x3900, LOG_TAG, '%{public}s callback error! %{public}s', name, err.message);
+            hilog.error(0x3900, LOG_TAG, '%{public}s callback error! %{public}s', name, err?.message ?? String(err));
         }
     }
     pullUpError(code, name, message) {
