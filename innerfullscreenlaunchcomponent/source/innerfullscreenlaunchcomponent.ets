@@ -97,7 +97,7 @@ export struct InnerFullScreenLaunchComponent {
             }
 
             hilog.info(0x3900, LOG_TAG, 'Received account logout event.');
-            this.isShow = false;
+            this.updateShow(false);
           })
       })
     this.controller.launchAtomicService = this.launchAtomicService;
@@ -144,6 +144,14 @@ export struct InnerFullScreenLaunchComponent {
     this.subscriber = null;
   }
 
+  // isShow 唯一受守卫写入口，组件销毁后丢弃全部状态写入
+  private updateShow(value: boolean): void {
+    if (this.isDestroyed) {
+      return;
+    }
+    this.isShow = value;
+  }
+
   @Builder
   doNothingBuilder() {
   };
@@ -175,7 +183,7 @@ export struct InnerFullScreenLaunchComponent {
   async checkAbility(): Promise<void> {
     if (this.isShow) {
       hilog.error(0x3900, LOG_TAG, 'EmbeddedAbility already shows');
-      this.isShow = false;
+      this.updateShow(false);
       return;
     }
     if (this.checkAbilityBusy) {
@@ -193,7 +201,7 @@ export struct InnerFullScreenLaunchComponent {
         return;
       }
       if (data.isEmbeddedAllowed) {
-        this.isShow = true;
+        this.updateShow(true);
         hilog.info(0x3900, LOG_TAG, 'EmbeddedOpen is Allowed!');
         return;
       }
@@ -208,7 +216,7 @@ export struct InnerFullScreenLaunchComponent {
   }
 
   popUp(): void {
-    this.isShow = false;
+    this.updateShow(false);
     try {
       this.context.openAtomicService(this.appId, this.options)
         .then((ability) => {
@@ -250,7 +258,7 @@ export struct InnerFullScreenLaunchComponent {
    * 处理onError回调
    */
   private handleOnErrorEvent(err: BusinessError): void {
-    this.isShow = false;
+    this.updateShow(false);
     hilog.error(0x3900, LOG_TAG, 'call up UIExtension error! %{public}s', err.message);
     this.invokeSafely('onError', this.onError, err);
   }
@@ -259,7 +267,7 @@ export struct InnerFullScreenLaunchComponent {
    * 处理onTerminated回调
    */
   private handleOnTerminated(info: TerminationInfo): void {
-    this.isShow = false;
+    this.updateShow(false);
     this.invokeSafely('onTerminated', this.onTerminated, info);
   }
 
@@ -281,9 +289,9 @@ export struct InnerFullScreenLaunchComponent {
       return;
     }
     try {
-      callback(arg);
+      callback.call(this, arg);
     } catch (err) {
-      hilog.error(0x3900, LOG_TAG, '%{public}s callback error! %{public}s', name, err.message);
+      hilog.error(0x3900, LOG_TAG, '%{public}s callback error! %{public}s', name, err?.message ?? String(err));
     }
   }
 
@@ -319,7 +327,7 @@ export struct InnerFullScreenLaunchComponent {
         .onRelease(
           () => {
             hilog.error(0x3900, LOG_TAG, 'onRelease');
-            this.isShow = false;
+            this.updateShow(false);
           }
         )
         .onError((err: BusinessError) => {
