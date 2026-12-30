@@ -80,7 +80,6 @@ class JsApiConfig {
   }
 }
 
-const LOG_ENABLE: boolean = true;
 const LOG_PREFIX: string = '[AtomicServiceWebLog]';
 const UPLOAD_IMAGE_CACHE_DIR: string = '/cache/';
 const JAVA_SCRIPT_PROXY_OBJECT_NAME: string = 'atomicServiceProxy';
@@ -123,6 +122,8 @@ const PERMISSION_LOCATION_USER_REFUSED_ERROR: number = 200016;
 const LOGIN_STATE_INVALID_ERROR: AsError = new AsError(200017, 'Login state is invalid.');
 const LOGIN_RESPONSE_DATA_NULL_ERROR: AsError = new AsError(200018, 'Response data is null.');
 const REQUEST_PAYMENT_ORDER_STR_INVALID_ERROR: AsError = new AsError(200019, 'orderStr is not type string.');
+const MESSAGE_DATA_LIST_FULL_ERROR: AsError = new AsError(200020, 'Message data list is full.');
+const MAX_MESSAGE_DATA_COUNT: number = 1000;
 const NEED_REPORTED_API_LIST: string[] =
   ['has.cameraPicker.pick', 'has.photoViewPicker.select', 'has.filePreview.openPreview', 'has.request.uploadFile', 'has.request.downloadFile',
     'has.connection.getNetworkType', 'has.location.getLocation', 'has.account.login', 'has.payment.requestPayment'];
@@ -459,10 +460,14 @@ export struct AtomicServiceWeb {
    * 处理onPermissionRequest回调
    */
   private handleOnPermissionRequest(event: OnPermissionRequestEvent): void {
-    if (this.checkPermissionRequest(event)) {
-      event.request.grant(event.request.getAccessibleResource());
-    } else {
-      event.request.deny();
+    try {
+      if (this.checkPermissionRequest(event)) {
+        event.request.grant(event.request.getAccessibleResource());
+      } else {
+        event.request.deny();
+      }
+    } catch (err) {
+      console.error(`${LOG_PREFIX} handleOnPermissionRequest error, message is ${(err as Error).message}`);
     }
   }
 
@@ -505,7 +510,7 @@ export struct AtomicServiceWeb {
         let bundleInfo: bundleManager.BundleInfo =
           bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_APPLICATION);
         if (!bundleInfo?.appInfo?.accessTokenId) {
-          return false;
+            return false;
         }
         tokenId = bundleInfo.appInfo.accessTokenId;
         this.atomicService?.initAccessToken(tokenId);
@@ -703,20 +708,8 @@ class AtomicService {
     }
   }
 
-  consoleLog(msg: string): void {
-    if (LOG_ENABLE) {
-      console.log(`${LOG_PREFIX} ${msg}`);
-    }
-  }
-
   consoleError(msg: string): void {
-    if (LOG_ENABLE) {
-      console.error(`${LOG_PREFIX} ${msg}`);
-    }
-  }
-
-  logOptions<T>(name: string, options: BaseOptions<T>): void {
-    this.consoleLog(`${name} options=${JSON.stringify(options)}`);
+    console.error(`${LOG_PREFIX} ${msg}`);
   }
 
   checkParamRequired<V, T>(paramKey: string, paramValue: V, options: BaseOptions<T>): boolean {
@@ -899,7 +892,9 @@ class AtomicService {
       let uploadUri: string = file.uri;
       if (uploadUri.indexOf(UPLOAD_IMAGE_CACHE_DIR) < 0) {
         let srcUri: string = uploadUri.startsWith('file://') ? uploadUri : fileUri.getUriFromPath(file.uri);
-        uploadUri = this.context.cacheDir + '/' + uploadUri.substring(uploadUri.lastIndexOf('/') + 1);
+        let fileName: string = uploadUri.substring(uploadUri.lastIndexOf('/') + 1);
+        let fileExt: string = fileName.indexOf('.') > -1 ? fileName.substring(fileName.lastIndexOf('.')) : '';
+        uploadUri = `${this.context.cacheDir}/${util.generateRandomUUID().replaceAll('-', '')}${fileExt}`;
         try {
           await fs.copy(srcUri, fileUri.getUriFromPath(uploadUri))
         } catch (err) {
@@ -941,17 +936,24 @@ class AtomicService {
     return requestFiles;
   }
 
-  handleUploadFileResult(taskStateArray: Array<request.TaskState>, uriMap: Map<string, string>,
-    options: UploadFileOptions): void {
-    let taskStates: UploadFileTaskState[] = [];
-    if (taskStateArray) {
-      taskStateArray.forEach(taskState => {
-        let path: (string | undefined) = taskState.path ? uriMap.get(taskState.path) : taskState.path;
-        taskStates.push(new UploadFileTaskState(path ? path : taskState.path, taskState.responseCode,
-          taskState.message));
-      });
+  handleUploadFileResult(uploadTask: request.UploadTask, taskStateArray: Array<request.TaskState>,
+    uriMap: Map<string, string>, options: UploadFileOptions): void {
+    try {
+      let taskStates: UploadFileTaskState[] = [];
+      if (taskStateArray) {
+        taskStateArray.forEach(taskState => {
+          let path: (string | undefined) = taskState.path ? uriMap.get(taskState.path) : taskState.path;
+          taskStates.push(new UploadFileTaskState(path ? path : taskState.path, taskState.responseCode,
+            taskState.message));
+        });
+      }
+      this.success(new UploadFileResult(taskStates), options);
+    } catch (err) {
+      this.consoleError(`uploadFile task callback error, message is ${(err as Error).message}`);
+    } finally {
+      uploadTask.off('complete');
+      uploadTask.off('fail');
     }
-    this.success(new UploadFileResult(taskStates), options);
   }
 
   parseFileNameFromUrl(url?: string): string {
@@ -1185,6 +1187,10 @@ class AtomicServiceApi extends AtomicService {
   }
 
   postMessage(options: PostMessageOptions): void {
+    if (options.data && this.messageDataList.length >= MAX_MESSAGE_DATA_COUNT) {
+      this.errorWithCodeAndMsg(MESSAGE_DATA_LIST_FULL_ERROR, options);
+      return;
+    }
     options.data && this.messageDataList.push(options.data);
     this.success(new PostMessageResult(), options);
   }
@@ -1265,10 +1271,10 @@ class AtomicServiceApi extends AtomicService {
       };
       request.uploadFile(this.context, uploadConfig).then((uploadTask: request.UploadTask) => {
         uploadTask.on('complete', (taskStateArray: Array<request.TaskState>) => {
-          this.handleUploadFileResult(taskStateArray, res.uriMap as Map<string, string>, options);
+          this.handleUploadFileResult(uploadTask, taskStateArray, res.uriMap as Map<string, string>, options);
         });
         uploadTask.on('fail', (taskStateArray: Array<request.TaskState>) => {
-          this.handleUploadFileResult(taskStateArray, res.uriMap as Map<string, string>, options);
+          this.handleUploadFileResult(uploadTask, taskStateArray, res.uriMap as Map<string, string>, options);
         });
       }).catch((err: BusinessError) => {
         this.error(err, options);
@@ -1291,10 +1297,24 @@ class AtomicServiceApi extends AtomicService {
       background: false
     }).then((downloadTask: request.DownloadTask) => {
       downloadTask.on('complete', () => {
-        this.success(new DownloadFileResult(filePath), options);
+        try {
+          this.success(new DownloadFileResult(filePath), options);
+        } catch (err) {
+          this.consoleError(`downloadFile complete callback error, message is ${(err as Error).message}`);
+        } finally {
+          downloadTask.off('complete');
+          downloadTask.off('fail');
+        }
       });
       downloadTask.on('fail', errCode => {
-        this.errorWithCodeAndMsg(new AsError(errCode, 'File download fail.'), options);
+        try {
+          this.errorWithCodeAndMsg(new AsError(errCode, 'File download fail.'), options);
+        } catch (err) {
+          this.consoleError(`downloadFile fail callback error, message is ${(err as Error).message}`);
+        } finally {
+          downloadTask.off('complete');
+          downloadTask.off('fail');
+        }
       });
     }).catch((err: BusinessError) => {
       this.error(err, options);
@@ -1802,7 +1822,6 @@ class HiAnalyticsUtil {
    * @param content 打点参数json字符串
    */
   private static writeEndEvent(time: number, content: string): void {
-    console.info(`writeEndEvent ->  time: ${time} ,content: ${content} `);
     let event: hiAppEvent.AppEventInfo = {
       domain: 'api_diagnostic',
       name: 'api_exec_end',
@@ -1886,7 +1905,7 @@ class HiAnalyticsUtil {
       const ascfAction: string = 'APICaller_' + apiName;
       const content: string = JSON.stringify({
         appIdentify: HiAnalyticsUtil.appIdentifier, // 获取元服务appid
-        ascfVersionName: deviceInfo.displayVersion,  // rom版本号
+        ascfVersionName: deviceInfo.displayVersion, // rom版本号
         runningMode: HiAnalyticsUtil.runningMode,
         ascfAction,
         caller: 'ASWeb',
@@ -1910,7 +1929,7 @@ class HiAnalyticsUtil {
       HiAnalyticsUtil.initAnalytics();
       const content: string = JSON.stringify({
         appIdentify: HiAnalyticsUtil.appIdentifier, // 获取元服务appid
-        ascfVersionName: deviceInfo.displayVersion,  // rom版本号
+        ascfVersionName: deviceInfo.displayVersion, // rom版本号
         runningMode: HiAnalyticsUtil.runningMode,
         caller: 'ASWeb',
       });

@@ -355,7 +355,7 @@ export class AtomicServiceSearch extends ViewPU {
             Search.key(this.search?.searchKey?.toString());
             Search.margin({ start: LengthMetrics.vp(SEARCH_OFFSET_X) });
             Search.backgroundColor(Color.Transparent);
-            Search.searchButton(this.search?.searchButton?.searchButtonValue.toString(), this.search?.searchButton?.options);
+            Search.searchButton(this.search?.searchButton?.searchButtonValue?.toString(), this.search?.searchButton?.options);
             Search.placeholderColor(this.search?.placeholderColor);
             Search.placeholderFont(this.search?.placeholderFont);
             Search.textFont(this.search?.textFont);
@@ -397,8 +397,8 @@ export class AtomicServiceSearch extends ViewPU {
             Search.onContentScroll(this.search?.onContentScroll);
             Search.onTextSelectionChange(this.search?.onTextSelectionChange);
             Search.onChange((value, previewText) => {
-                if (previewText?.value.length !== 0) {
-                    this.value = previewText?.value;
+                if (previewText && previewText.value && previewText.value.length !== 0) {
+                    this.value = previewText.value;
                 }
                 else {
                     this.value = value;
@@ -426,7 +426,7 @@ export class AtomicServiceSearch extends ViewPU {
                 this.ifElseBranchUpdateFunction(0, () => {
                     this.observeComponentCreation2((elmtId, isInitialRender) => {
                         Row.create();
-                        Row.onClick(this.operation?.auxiliaryItem.action);
+                        Row.onClick(this.operation?.auxiliaryItem?.action);
                         Row.flexShrink(FLEX_SHRINK);
                         Row.borderRadius(ATOMIC_SELECT_BORDER_RADIUS);
                         Row.alignItems(VerticalAlign.Center);
@@ -470,7 +470,7 @@ export class AtomicServiceSearch extends ViewPU {
                 this.ifElseBranchUpdateFunction(0, () => {
                     this.observeComponentCreation2((elmtId, isInitialRender) => {
                         Row.create();
-                        Row.onClick(this.operation?.independentItem.action);
+                        Row.onClick(this.operation?.independentItem?.action);
                         Row.flexShrink(FLEX_SHRINK);
                         Row.borderRadius(ATOMIC_SELECT_BORDER_RADIUS);
                         Row.alignItems(VerticalAlign.Center);

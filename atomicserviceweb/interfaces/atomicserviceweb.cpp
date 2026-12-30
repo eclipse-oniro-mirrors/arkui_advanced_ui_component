@@ -46,20 +46,20 @@ namespace HMS::AtomicServiceWeb {
         NAPI_ASSERT(env, bundleNameType == napi_string && domainTypeType == napi_string && urlType == napi_string,
             "Wrong argument type. String expected.");
     
-        size_t maxValueLen = 1024;
-        char bundleNameValue[maxValueLen];
+        constexpr size_t maxValueLen = 1024;
+        char bundleNameValue[maxValueLen] = { 0 };
         size_t bundleNameLength = 0;
-        napi_get_value_string_utf8(env, args[0], bundleNameValue, maxValueLen, &bundleNameLength);
+        NAPI_CALL(env, napi_get_value_string_utf8(env, args[0], bundleNameValue, maxValueLen, &bundleNameLength));
         std::string bundleName = bundleNameValue;
 
-        char domainTypeValue[maxValueLen];
+        char domainTypeValue[maxValueLen] = { 0 };
         size_t domainTypeLength = 0;
-        napi_get_value_string_utf8(env, args[1], domainTypeValue, maxValueLen, &domainTypeLength);
+        NAPI_CALL(env, napi_get_value_string_utf8(env, args[1], domainTypeValue, maxValueLen, &domainTypeLength));
         std::string domainType = domainTypeValue;
 
-        char urlValue[maxValueLen];
+        char urlValue[maxValueLen] = { 0 };
         size_t urlLength = 0;
-        napi_get_value_string_utf8(env, args[indexTwo], urlValue, maxValueLen, &urlLength);
+        NAPI_CALL(env, napi_get_value_string_utf8(env, args[indexTwo], urlValue, maxValueLen, &urlLength));
         std::string url = urlValue;
 
         std::shared_ptr<ApiPolicyAdapter> apiPolicyAdapter = std::make_shared<ApiPolicyAdapter>();

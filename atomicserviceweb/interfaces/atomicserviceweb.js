@@ -87,7 +87,6 @@ class JsApiConfig {
     }
 }
 
-const LOG_ENABLE = true;
 const LOG_PREFIX = '[AtomicServiceWebLog]';
 const UPLOAD_IMAGE_CACHE_DIR = '/cache/';
 const JAVA_SCRIPT_PROXY_OBJECT_NAME = 'atomicServiceProxy';
@@ -128,6 +127,8 @@ const PERMISSION_LOCATION_USER_REFUSED_ERROR = 200016;
 const LOGIN_STATE_INVALID_ERROR = new AsError(200017, 'Login state is invalid.');
 const LOGIN_RESPONSE_DATA_NULL_ERROR = new AsError(200018, 'Response data is null.');
 const REQUEST_PAYMENT_ORDER_STR_INVALID_ERROR = new AsError(200019, 'orderStr is not type string.');
+const MESSAGE_DATA_LIST_FULL_ERROR = new AsError(200020, 'Message data list is full.');
+const MAX_MESSAGE_DATA_COUNT = 1000;
 const NEED_REPORTED_API_LIST = ['has.cameraPicker.pick', 'has.photoViewPicker.select', 'has.filePreview.openPreview', 'has.request.uploadFile', 'has.request.downloadFile',
     'has.connection.getNetworkType', 'has.location.getLocation', 'has.account.login', 'has.payment.requestPayment'];
 registerJsApi('router.pushUrl', 'pushUrl', '1.0.0', MAX_VERSION, ['url']);
@@ -547,10 +548,14 @@ export class AtomicServiceWeb extends ViewPU {
     }
 
     handleOnPermissionRequest(t8) {
-        if (this.checkPermissionRequest(t8)) {
-            t8.request.grant(t8.request.getAccessibleResource());
-        } else {
-            t8.request.deny();
+        try {
+            if (this.checkPermissionRequest(t8)) {
+                t8.request.grant(t8.request.getAccessibleResource());
+            } else {
+                t8.request.deny();
+            }
+        } catch (err) {
+            console.error(`${LOG_PREFIX} handleOnPermissionRequest error, message is ${err.message}`);
         }
     }
 
@@ -780,20 +785,8 @@ class AtomicService {
         }
     }
 
-    consoleLog(j9) {
-        if (LOG_ENABLE) {
-            console.log(`${LOG_PREFIX} ${j9}`);
-        }
-    }
-
     consoleError(i9) {
-        if (LOG_ENABLE) {
-            console.error(`${LOG_PREFIX} ${i9}`);
-        }
-    }
-
-    logOptions(g9, h9) {
-        this.consoleLog(`${g9} options=${JSON.stringify(h9)}`);
+        console.error(`${LOG_PREFIX} ${i9}`);
     }
 
     checkParamRequired(d9, e9, f9) {
@@ -976,7 +969,9 @@ class AtomicService {
             let j7 = h7.uri;
             if (j7.indexOf(UPLOAD_IMAGE_CACHE_DIR) < 0) {
                 let l7 = j7.startsWith('file://') ? j7 : fileUri.getUriFromPath(h7.uri);
-                j7 = this.context.cacheDir + '/' + j7.substring(j7.lastIndexOf('/') + 1);
+                let k7 = j7.substring(j7.lastIndexOf('/') + 1);
+                let fileExt = k7.indexOf('.') > -1 ? k7.substring(k7.lastIndexOf('.')) : '';
+                j7 = `${this.context.cacheDir}/${util.generateRandomUUID().replaceAll('-', '')}${fileExt}`;
                 try {
                     await fs.copy(l7, fileUri.getUriFromPath(j7));
                 } catch (x1) {
@@ -1018,15 +1013,22 @@ class AtomicService {
         return x6;
     }
 
-    handleUploadFileResult(p6, q6, r6) {
-        let s6 = [];
-        if (p6) {
-            p6.forEach(u6 => {
-                let v6 = u6.path ? q6.get(u6.path) : u6.path;
-                s6.push(new UploadFileTaskState(v6 ? v6 : u6.path, u6.responseCode, u6.message));
-            });
+    handleUploadFileResult(uploadTask, p6, q6, r6) {
+        try {
+            let s6 = [];
+            if (p6) {
+                p6.forEach(u6 => {
+                    let v6 = u6.path ? q6.get(u6.path) : u6.path;
+                    s6.push(new UploadFileTaskState(v6 ? v6 : u6.path, u6.responseCode, u6.message));
+                });
+            }
+            this.success(new UploadFileResult(s6), r6);
+        } catch (err) {
+            this.consoleError(`uploadFile task callback error, message is ${err.message}`);
+        } finally {
+            uploadTask.off('complete');
+            uploadTask.off('fail');
         }
-        this.success(new UploadFileResult(s6), r6);
     }
 
     parseFileNameFromUrl(m6) {
@@ -1254,6 +1256,10 @@ class AtomicServiceApi extends AtomicService {
     }
 
     postMessage(n4) {
+        if (n4.data && this.messageDataList.length >= MAX_MESSAGE_DATA_COUNT) {
+            this.errorWithCodeAndMsg(MESSAGE_DATA_LIST_FULL_ERROR, n4);
+            return;
+        }
         n4.data && this.messageDataList.push(n4.data);
         this.success(new PostMessageResult(), n4);
     }
@@ -1333,10 +1339,10 @@ class AtomicServiceApi extends AtomicService {
             };
             request.uploadFile(this.context, e3).then((i3) => {
                 i3.on('complete', (m3) => {
-                    this.handleUploadFileResult(m3, d3.uriMap, z2);
+                    this.handleUploadFileResult(i3, m3, d3.uriMap, z2);
                 });
                 i3.on('fail', (l3) => {
-                    this.handleUploadFileResult(l3, d3.uriMap, z2);
+                    this.handleUploadFileResult(i3, l3, d3.uriMap, z2);
                 });
             }).catch((h3) => {
                 this.error(h3, z2);
@@ -1359,10 +1365,24 @@ class AtomicServiceApi extends AtomicService {
             background: false
         }).then((t2) => {
             t2.on('complete', () => {
-                this.success(new DownloadFileResult(p2), m2);
+                try {
+                    this.success(new DownloadFileResult(p2), m2);
+                } catch (err) {
+                    this.consoleError(`downloadFile complete callback error, message is ${err.message}`);
+                } finally {
+                    t2.off('complete');
+                    t2.off('fail');
+                }
             });
             t2.on('fail', w2 => {
-                this.errorWithCodeAndMsg(new AsError(w2, 'File download fail.'), m2);
+                try {
+                    this.errorWithCodeAndMsg(new AsError(w2, 'File download fail.'), m2);
+                } catch (err) {
+                    this.consoleError(`downloadFile fail callback error, message is ${err.message}`);
+                } finally {
+                    t2.off('complete');
+                    t2.off('fail');
+                }
             });
         }).catch((s2) => {
             this.error(s2, m2);
@@ -1702,7 +1722,6 @@ class HiAnalyticsUtil {
      * @param content 打点参数json字符串
      */
     static writeEndEvent(time, content) {
-        console.info(`writeEndEvent ->  time: ${time} ,content: ${content} `);
         let event = {
             domain: 'api_diagnostic',
             name: 'api_exec_end',
