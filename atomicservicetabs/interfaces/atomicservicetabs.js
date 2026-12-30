@@ -177,7 +177,7 @@ export class AtomicServiceTabs extends ViewPU {
         this.__tabBarHeight.set(newValue);
     }
     aboutToAppear() {
-        if (this.tabBarOptionsArray[0].icon && this.tabBarOptionsArray[0].text) {
+        if (this.tabBarOptionsArray?.[0]?.icon && this.tabBarOptionsArray[0]?.text) {
             this.isIconTextExist = true;
         }
         this.barPositionChangeBySingleMode();
@@ -208,8 +208,19 @@ export class AtomicServiceTabs extends ViewPU {
         }, Flex);
         this.observeComponentCreation2((elmtId, isInitialRender) => {
             If.create();
-            if (item.icon) {
+            if (item.icon instanceof TabBarSymbol) {
                 this.ifElseBranchUpdateFunction(0, () => {
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        SymbolGlyph.create();
+                        SymbolGlyph.attributeModifier(this.selectedIndex === index && item.icon.selected ?
+                            item.icon.selected : item.icon.normal);
+                        SymbolGlyph.backgroundColor(Color.Transparent);
+                        SymbolGlyph.flexShrink(0);
+                    }, SymbolGlyph);
+                });
+            }
+            else if (item.icon) {
+                this.ifElseBranchUpdateFunction(1, () => {
                     this.observeComponentCreation2((elmtId, isInitialRender) => {
                         Image.create(item.icon);
                         Image.width(TEXT_WIDTH_HEIGHT_SIZE);
@@ -222,7 +233,7 @@ export class AtomicServiceTabs extends ViewPU {
                 });
             }
             else {
-                this.ifElseBranchUpdateFunction(1, () => {
+                this.ifElseBranchUpdateFunction(2, () => {
                     this.observeComponentCreation2((elmtId, isInitialRender) => {
                         Text.create(item.text);
                         Text.textOverflow({ overflow: TextOverflow.Ellipsis });
