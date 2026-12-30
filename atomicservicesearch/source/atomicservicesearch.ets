@@ -280,7 +280,7 @@ export struct AtomicServiceSearch {
       .key(this.search?.searchKey?.toString())
       .margin({ start: LengthMetrics.vp(SEARCH_OFFSET_X) })
       .backgroundColor(Color.Transparent)
-      .searchButton(this.search?.searchButton?.searchButtonValue.toString(), this.search?.searchButton?.options)
+      .searchButton(this.search?.searchButton?.searchButtonValue?.toString(), this.search?.searchButton?.options)
       .placeholderColor(this.search?.placeholderColor)
       .placeholderFont(this.search?.placeholderFont)
       .textFont(this.search?.textFont)
@@ -322,8 +322,8 @@ export struct AtomicServiceSearch {
       .onContentScroll(this.search?.onContentScroll)
       .onTextSelectionChange(this.search?.onTextSelectionChange)
       .onChange((value: string, previewText?: PreviewText) => {
-        if (previewText?.value.length !== 0) {
-          this.value = previewText?.value;
+        if (previewText && previewText.value && previewText.value.length !== 0) {
+          this.value = previewText.value;
         } else {
           this.value = value;
         }
@@ -351,7 +351,7 @@ export struct AtomicServiceSearch {
           .height(ICON_WIDTH_AND_HEIGTH)
           .draggable(false)
       }
-      .onClick(this.operation?.auxiliaryItem.action)
+      .onClick(this.operation?.auxiliaryItem?.action)
       .flexShrink(FLEX_SHRINK)
       .borderRadius(ATOMIC_SELECT_BORDER_RADIUS)
       .alignItems(VerticalAlign.Center)
@@ -381,7 +381,7 @@ export struct AtomicServiceSearch {
           .height(ICON_WIDTH_AND_HEIGTH)
           .draggable(false)
       }
-      .onClick(this.operation?.independentItem.action)
+      .onClick(this.operation?.independentItem?.action)
       .flexShrink(FLEX_SHRINK)
       .borderRadius(ATOMIC_SELECT_BORDER_RADIUS)
       .alignItems(VerticalAlign.Center)
