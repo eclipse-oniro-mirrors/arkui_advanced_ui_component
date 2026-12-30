@@ -42,7 +42,7 @@ export struct AtomicServiceTabs {
   private isIconTextExist: boolean = false;
 
   aboutToAppear(): void {
-    if (this.tabBarOptionsArray[0].icon && this.tabBarOptionsArray[0].text) {
+    if (this.tabBarOptionsArray?.[0]?.icon && this.tabBarOptionsArray[0]?.text) {
       this.isIconTextExist = true;
     }
     this.barPositionChangeBySingleMode();
@@ -70,8 +70,14 @@ export struct AtomicServiceTabs {
       alignItems: ItemAlign.Center,
       justifyContent: FlexAlign.Center
     }){
-      if (item.icon) {
-        Image(item.icon as ResourceStr)
+      if (item.icon instanceof TabBarSymbol) {
+        SymbolGlyph()
+          .attributeModifier(this.selectedIndex === index && item.icon.selected ?
+            item.icon.selected : item.icon.normal)
+          .backgroundColor(Color.Transparent)
+          .flexShrink(0)
+      } else if (item.icon) {
+        Image(item.icon)
           .width(TEXT_WIDTH_HEIGHT_SIZE)
           .height(TEXT_WIDTH_HEIGHT_SIZE)
           .objectFit(ImageFit.Contain)
