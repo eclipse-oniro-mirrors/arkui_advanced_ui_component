@@ -1303,6 +1303,7 @@ class AtomicServiceApi extends AtomicService {
           this.consoleError(`downloadFile complete callback error, message is ${(err as Error).message}`);
         } finally {
           downloadTask.off('complete');
+          downloadTask.off('fail');
         }
       });
       downloadTask.on('fail', errCode => {
@@ -1311,6 +1312,7 @@ class AtomicServiceApi extends AtomicService {
         } catch (err) {
           this.consoleError(`downloadFile fail callback error, message is ${(err as Error).message}`);
         } finally {
+          downloadTask.off('complete');
           downloadTask.off('fail');
         }
       });
